@@ -20,6 +20,23 @@ The browser edition uses a saved service day. **Now** syncs the Taipei clock whi
 
 **Play in landscape on phones and tablets.** Drag to look around, pinch to zoom and tap the seat number to move. Rotating to portrait pauses your trip. Rotate back and tap **Resume**. In a moving 3D scene, **Settings → 3D quality** shows the active preset and FPS. Try **Performance** if needed.
 
+<details>
+<summary>橫向畫面預覽 · Landscape previews</summary>
+
+以下截圖取自線上版，使用瀏覽器模擬觸控視窗。實際幀率會隨裝置和場景而變化。
+
+These screenshots show the live site in emulated touch viewports. Performance varies by device and scene.
+
+**手機駕駛 · Phone controls · 852 × 393**
+
+![0803 次駛出隧道，畫面下方為速度表和駕駛控制 · Phone driving layout](screenshots/phone-landscape.jpg)
+
+**平板路網 · Tablet map · 1180 × 760**
+
+![列車清單和車次資訊分列路網兩側 · Tablet map with the train list and selected service](screenshots/tablet-landscape.jpg)
+
+</details>
+
 ## 選一段旅程 · Try a replay
 
 點選以下連結後按 **P** 或「繼續行駛」開始，按 **M** 切換音效。在末班車開走後也能遊玩。

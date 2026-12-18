@@ -28,6 +28,7 @@ node --test --test-name-pattern="door" tests/driving.test.mjs
 | [driving](../tests/driving.test.mjs) | 車門連鎖、過站復原、緊急煞車、坡度與雙向快慢車全程駕駛 |
 | [sim](../tests/sim.test.mjs) | 重播網址、模式切換、跨日、公告時效、靜態版不呼叫 API |
 | [display](../tests/display.test.mjs) | 直向提示、旋轉暫停、駕駛狀態保留、畫質選擇、解析度上限和 FPS 取樣 |
+| [geometry](../tests/geometry.test.mjs) | 車廂遠近切換、雙向滑門位置、座椅幾何快取和繪圖量 |
 | [feeds](../tests/feeds.test.mjs) | 12 站班表重組、異常資料、預估方向、快取與重試 |
 | [cartography](../tests/cartography.test.mjs)、[geography](../tests/geography.test.mjs) | 車站側線、地圖圖層、隧道銜接、站台與地景檔案邊界 |
 | [seating](../tests/seating.test.mjs) | 座位總數、首尾車、座位相機、月台門位與車窗 |
@@ -71,6 +72,8 @@ npm run preview:pages -- --host 127.0.0.1 --port 4183 --strictPort
 - 本機版另查[三個端點](data.md)。中斷外部網路或模擬 503 時，內建車次應可繼續行駛。恢復連線後，確認同步時鐘才會將回放切換到可用的當日班表。
 
 ### 橫向觸控測試 · Landscape on phones and tablets
+
+可比對 [852 × 393 手機駕駛畫面](../screenshots/phone-landscape.jpg)和 [1180 × 760 平板地圖](../screenshots/tablet-landscape.jpg)。兩者都選擇 0803 次，手機使用日間光照，在 07:10:23 行駛中截圖，平板在 07:20:00 暫停於地圖。
 
 1. 啟用觸控模擬。使用 667 × 301、852 × 337、956 × 440、1024 × 676 和 1180 × 720 等橫向 CSS 視窗，並測試實機 Safari 工具列展開與收合。確認[安全區域](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)內能點選主要控制項，兩側缺口與底部手勢區不會遮住按鈕。觸控區大小參考 [Apple 遊戲介面指南](https://developer.apple.com/videos/play/wwdc2024/10085/)。
 2. 手機應可直接點頂列「時刻表」和「車站」。開關車次卡、清單、時間倍率和圖層，連點「地名」兩次，確認地圖沒有意外放大。平板較寬時，核對左右面板及中央路線。切換英文再試一次。
