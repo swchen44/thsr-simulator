@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CircleHelp, Clock3, TrainFront } from 'lucide-react'
+import { CircleHelp, Clock3, RotateCw, Smartphone, TrainFront } from 'lucide-react'
 import { Simulator } from './sim.ts'
 import { openReplay } from './replay.ts'
 import { connectAudio } from './audio.ts'
@@ -11,20 +11,48 @@ import { Dialogs } from './Dialogs.tsx'
 import { Journey } from './Ride.tsx'
 import './styles.css'
 import './responsive.css'
+import './landscape.css'
 
 const sim = new Simulator(import.meta.env.MODE === 'pages')
 openReplay(sim, location.search)
+
+function RotateScreen() {
+  const waiting = sim.mode !== 'map'
+  return (
+    <main className="rotate-screen">
+      <div role="status">
+        <div className="rotate-device" aria-hidden="true">
+          <Smartphone />
+          <RotateCw />
+        </div>
+        <h1>{sim.tr('Rotate to landscape', '請將裝置轉為橫向')}</h1>
+        <p>
+          {waiting
+            ? sim.tr('Trip paused. Tap Resume after rotating.', '行程已暫停，轉回橫向後點「繼續行駛」。')
+            : sim.tr('Play THSR Simulator in landscape.', '高鐵模擬器支援橫向遊玩。')}
+        </p>
+        <small>
+          {sim.tr('If needed, turn off rotation lock.', '若畫面沒有轉動，請先關閉螢幕旋轉鎖定。')}
+        </small>
+      </div>
+    </main>
+  )
+}
+
 function App() {
   useSyncExternalStore(sim.subscribe, sim.snapshot)
   const [filter, setFilter] = useState(0)
   const { tr } = sim
   useEffect(() => sim.start(), [])
-  useEffect(() => connectAudio(sim), [])
+  useEffect(() => {
+    if (!sim.rotateRequired) return connectAudio(sim)
+  }, [sim.rotateRequired])
   useEffect(() => {
     document.documentElement.lang = sim.zh ? 'zh-Hant' : 'en'
     document.title = tr('THSR Simulator · Taiwan High Speed Rail', '台灣高鐵模擬器 · THSR Simulator')
   }, [sim.zh])
   useEffect(() => {
+    if (sim.rotateRequired) return
     function key(e: KeyboardEvent) {
       if (e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement).matches('input,textarea,select'))
         return
@@ -64,13 +92,16 @@ function App() {
       window.removeEventListener('keydown', key)
       window.removeEventListener('pointerdown', outside)
     }
-  }, [])
+  }, [sim.rotateRequired])
+  if (sim.rotateRequired) return <RotateScreen />
   const left = sim.drawer && !sim.small
   const right = sim.details && !sim.small
   return (
     <div
       className={
         'app' +
+        (sim.touch ? ' touch' : '') +
+        (sim.small && sim.drawer ? ' show-list' : '') +
         (left ? ' left-open' : '') +
         (right ? ' right-open' : '') +
         (sim.small && sim.details ? ' show-sheet' : '')

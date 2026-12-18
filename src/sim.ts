@@ -1,4 +1,5 @@
 import { Driver, atStop } from './driving.ts'
+import { FrameMeter, type Preset } from './scene/quality.ts'
 import { isSeat, nearestSeat, platformDoor, seatSide, type Seat } from './seating.ts'
 import {
   chooseTrain,
@@ -20,7 +21,7 @@ import {
 export type Mode = 'map' | 'ride' | 'drive'
 export type CameraView = 'cab' | 'cabin' | 'window' | 'exterior' | 'trackside'
 export type Light = 'day' | 'sunset' | 'night' | 'auto'
-export type Quality = 'auto' | 'high' | 'balanced' | 'low'
+export type Quality = 'auto' | Preset
 export type Overlay =
   | 'timetable'
   | 'station'
@@ -38,6 +39,11 @@ export type Crowds = { at: number; hours: Record<number, number[]> }
 type FrameCallback = (realDelta: number, step: number) => void
 
 export const rates = [1, 2, 5, 10, 30, 60] as const
+// Include wide phones in landscape without putting a full-size iPad in the phone layout.
+const compactScreen = '(max-width: 980px)'
+const touchInput = '(any-pointer: coarse), (pointer: coarse)'
+const portraitScreen = '(orientation: portrait)'
+
 function preference(key: string, fallback = '') {
   try {
     return localStorage.getItem('thsr.' + key) ?? fallback
@@ -70,6 +76,7 @@ export class Simulator {
   volume = Number(preference('volume', '.55'))
   lighting = preference('lighting', 'auto') as Light
   quality = preference('quality', 'auto') as Quality
+  readonly rendering = new FrameMeter()
   assist = preference('assist', 'on') === 'on'
   labels = true
   traffic = true
@@ -100,7 +107,9 @@ export class Simulator {
   drawer = false
   details = true
   following = false
-  small = matchMedia('(max-width: 920px)').matches
+  small = matchMedia(compactScreen).matches
+  touch = matchMedia(touchInput).matches
+  rotateRequired = this.touch && matchMedia(portraitScreen).matches
   focus = 0
   mapStation = -1
   viewReset = 0
@@ -458,15 +467,37 @@ export class Simulator {
     this.emit()
   }
   start() {
-    const query = matchMedia('(max-width: 920px)')
+    const compact = matchMedia(compactScreen)
+    const input = matchMedia(touchInput)
+    const portrait = matchMedia(portraitScreen)
+    const queries = [compact, input, portrait]
     const size = () => {
-      this.small = query.matches
-      this.drawer = !this.small
-      this.details = !this.small
+      this.touch = input.matches
+      const rotate = this.touch && portrait.matches
+      if (rotate !== this.rotateRequired) {
+        this.rotateRequired = rotate
+        this.lastT = 0
+        if (rotate) {
+          cancelAnimationFrame(this.animation)
+          // Park the current train, including rides that were following Taipei time.
+          // Keep the Driver instance, seat, camera and rate until the player resumes.
+          if (this.mode !== 'map') {
+            this.useSim()
+            this.paused = true
+            this.mutedUI = false
+          }
+        } else this.animation = requestAnimationFrame(this.tick)
+      }
+      if (!rotate && this.small !== compact.matches) {
+        this.small = compact.matches
+        this.drawer = !this.small
+        this.details = !this.small
+      }
       this.emit()
     }
-    query.addEventListener('change', size)
-    this.animation = requestAnimationFrame(this.tick)
+    for (const query of queries) query.addEventListener('change', size)
+    if (!this.rotateRequired) this.animation = requestAnimationFrame(this.tick)
+    size()
     // GitHub Pages has no Node endpoints. Use the bundled day without polling.
     if (!this.staticSite) {
       this.readStatus()
@@ -479,7 +510,7 @@ export class Simulator {
       ]
     }
     return () => {
-      query.removeEventListener('change', size)
+      for (const query of queries) query.removeEventListener('change', size)
       cancelAnimationFrame(this.animation)
       this.intervals.forEach(clearInterval)
     }

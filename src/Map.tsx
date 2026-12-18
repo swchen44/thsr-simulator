@@ -86,17 +86,17 @@ export function NetworkMap({ sim, filter, compact = false }: Props) {
   const selected = sim.current
   const focusPos = projectStop(servicePosition(selected.m, selected.service))
   const { w, h } = box
-  const landscape = mobile && w > h && h <= 454
+  const landscape = mobile && w > h && h <= 514
   const mini = compact === true
   const inset = !compact && mobile && w <= 700 && !landscape && sim.details ? 114 : 0
   const usable = h - inset
   const tiny = mobile && usable < 480
   const fit = Math.min(
-    (usable - (landscape ? 122 : Math.max(164, usable * 0.287))) / (stopPts[11].y - stopPts[0].y),
+    (usable - (landscape ? 66 : Math.max(164, usable * 0.287))) / (stopPts[11].y - stopPts[0].y),
     (box.area - (compact ? 75 : mobile ? Math.min(178, box.area * 0.49) : 182)) /
       (stopPts[0].x - stopPts[11].x),
   )
-  const standard = Math.max(0.065, fit)
+  const standard = Math.max(0.05, fit)
   const maxZoom = 310 / standard
   const scale = mini ? 0.88 : compact ? clamp(w / 550, 0.95, 3.2) : Math.min(310, standard * cam.z)
   const names = usePlaces(scale > 0.58 && !mini)
@@ -114,7 +114,7 @@ export function NetworkMap({ sim, filter, compact = false }: Props) {
     })
   }, [sim, close])
   const cx = box.x + box.area / 2,
-    cy = compact ? usable / 2 : landscape ? usable * 0.5 : usable * 0.46 + (mobile ? 16 : 0)
+    cy = compact ? usable / 2 : landscape ? usable * 0.47 : usable * 0.46 + (mobile ? 16 : 0)
   const center = sim.following || compact ? focusPos : cam
   const X = cx - center.x * scale,
     Y = cy - center.y * scale
@@ -383,7 +383,7 @@ export function NetworkMap({ sim, filter, compact = false }: Props) {
       onPointerUp={finish}
       onPointerCancel={finish}
       onDoubleClick={(e) => {
-        if (!(e.target as HTMLElement).closest('button')) {
+        if (!(e.target as HTMLElement).closest('button,a,.map-tools')) {
           const r = root.current!.getBoundingClientRect()
           zoom(1.6, e.clientX - r.left, e.clientY - r.top)
         }

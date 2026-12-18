@@ -125,6 +125,7 @@ function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: (
   const { tr } = sim
   useEffect(() => {
     let alive = true
+    let gl: WebGL2RenderingContext | undefined
     let scene: { dispose: () => void } | undefined
     function failed(error: unknown) {
       if (!alive) return
@@ -136,6 +137,7 @@ function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: (
         const canvas = document.createElement('canvas')
         const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })
         if (!context) throw new Error('WebGL 2 unavailable')
+        gl = context
         canvas.addEventListener('webglcontextlost', failed, { once: true })
         const [{ World }, { Alignment }] = await Promise.all([
           import('./scene/world.ts'),
@@ -161,6 +163,7 @@ function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: (
     return () => {
       alive = false
       scene?.dispose()
+      if (!scene && gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
     }
   }, [sim, attempt])
   return (
@@ -228,6 +231,7 @@ function DriverControls({ sim }: SimProps) {
         </button>
         <button
           className={'notch ' + (onPower ? 'power' : d.notch < 0 ? 'braking' : '')}
+          aria-label={tr('Coast', '惰行') + ' · ' + notchText(d.notch)}
           title={tr('Coast · X', '惰行 · X')}
           onClick={() => power(sim, 0)}
         >
@@ -262,6 +266,8 @@ function DriverControls({ sim }: SimProps) {
         </button>
         <button
           className={'emergency' + (d.notch === -8 ? ' engaged' : '')}
+          aria-label={tr('Emergency brake', '緊急煞車')}
+          aria-pressed={d.notch === -8}
           onClick={() => power(sim, d.notch === -8 ? 0 : -8)}
           title={tr('Emergency brake · Space', '緊急煞車 · 空白鍵')}
         >
@@ -388,12 +394,18 @@ function journeyCue(sim: Simulator, near: boolean, dwelling: boolean) {
   const { tr, driver: d } = sim
   if (!d) return dwelling ? tr('Boarding', '上下車中') : ''
   if (d.lateStop) return tr('Missed platform', '超過停車位置')
+  const shortcut = (key: string) => (sim.touch ? '' : ' · ' + key)
   if (d.needsBoarding)
-    return d.opening ? tr('Doors opening', '正在開門') : tr('Open doors · D', '開門上下車 · D')
+    return d.opening ? tr('Doors opening', '正在開門') : tr('Open doors', '開門上下車') + shortcut('D')
   if (d.interlocked)
-    return d.opening ? tr('Close doors to depart · D', '關閉車門出發 · D') : tr('Doors closing', '正在關門')
-  if (d.notch === -8) return tr('Emergency brake · X to release', '緊急煞車 · X 解除')
-  if (d.atPlatform || d.v < 0.01) return tr('Apply power · W', '加速 · W')
+    return d.opening
+      ? tr('Close doors to depart', '關閉車門出發') + shortcut('D')
+      : tr('Doors closing', '正在關門')
+  if (d.notch === -8)
+    return sim.touch
+      ? tr('Tap EB to release', '點 EB 解除緊急煞車')
+      : tr('Emergency brake · X to release', '緊急煞車 · X 解除')
+  if (d.atPlatform || d.v < 0.01) return tr('Apply power', '加速') + shortcut('W')
   if (!near) return ''
   return d.atc
     ? tr('Station assist braking', '停車輔助煞車')
@@ -594,7 +606,8 @@ export function Journey({ sim }: SimProps) {
         {!ended && sim.paused && (
           <button className="cue hud resume" onClick={() => sim.togglePause()}>
             <Play />
-            {tr('Resume · P', '繼續行駛 · P')}
+            {tr('Resume', '繼續行駛')}
+            {!sim.touch && ' · P'}
           </button>
         )}
         {!ended && !sim.paused && cue && (

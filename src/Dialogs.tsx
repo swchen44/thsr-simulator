@@ -442,12 +442,21 @@ function Guide({ sim }: SimProps) {
           '關閉停車輔助後，請自行煞車並在中途停靠站開門。距離為負值表示已超過停車標記。速限防護及終點站自動煞車仍會運作。與時刻表相差 30 秒以內視為準點。',
         )}
       </p>
-      {keys.map(([k, v]) => (
-        <div className="key-row" key={k}>
-          <kbd>{k}</kbd>
-          {v}
-        </div>
-      ))}
+      {sim.touch && (
+        <p>
+          {tr(
+            'Tap Brake or Power to change one notch. Tap the middle notch indicator to coast. Tap EB to stop, then tap it again to release. In Ride, tap the car and seat number to change seats.',
+            '點「煞車」或「加速」調整一個段位，點中間的段位切回惰行。點 EB 緊急煞車，再點一次解除。搭乘時可點車廂座號換位。',
+          )}
+        </p>
+      )}
+      {!sim.touch &&
+        keys.map(([k, v]) => (
+          <div className="key-row" key={k}>
+            <kbd>{k}</kbd>
+            {v}
+          </div>
+        ))}
     </div>
   )
 }

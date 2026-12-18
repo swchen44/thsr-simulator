@@ -45,6 +45,7 @@ Open the URL printed by Vite. Search for `0803`, select **Ride**, cycle views wi
 | --- | --- | --- |
 | 新增地圖操作、車次搜尋或站別篩選 | [Map.tsx](../src/Map.tsx)、[Panels.tsx](../src/Panels.tsx)、[Dialogs.tsx](../src/Dialogs.tsx) | 中英文、手機、縮放與鍵盤操作 |
 | 修改時間或切換模式 | [sim.ts](../src/sim.ts)、[replay.ts](../src/replay.ts) | `node --test tests/sim.test.mjs` |
+| 修改手機、平板橫向介面與畫質 | [main.tsx](../src/main.tsx)、[landscape.css](../src/landscape.css)、[quality.ts](../src/scene/quality.ts) | `node --test tests/display.test.mjs`，再做[橫向觸控測試](testing.md) |
 | 修改加速、停站或列車交會 | [rail.ts](../src/rail.ts)、[driving.ts](../src/driving.ts)、[layout.ts](../src/layout.ts) | `node --test tests/rail.test.mjs tests/driving.test.mjs tests/traffic.test.mjs` |
 | 改車廂、座位、門位 | [seating.ts](../src/seating.ts)、[train.ts](../src/scene/train.ts)、[cabin.ts](../src/scene/cabin.ts)、[stations.ts](../src/scene/stations.ts) | `node --test tests/seating.test.mjs`，再看雙向月台 |
 | 新增鏡頭或調整光照 | [Ride.tsx](../src/Ride.tsx)、[world.ts](../src/scene/world.ts)、[solar.ts](../src/solar.ts) | 日夜、隧道、視角切換和效能 |

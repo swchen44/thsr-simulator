@@ -1,4 +1,4 @@
-@media (max-width: 920px) {
+@media (max-width: 980px) {
   .topbar nav {
     display: none;
   }
@@ -145,7 +145,7 @@
     font-size: 11px;
   }
 }
-@media (max-width: 1080px) and (min-width: 921px) {
+@media (max-width: 1080px) and (min-width: 981px) {
   .app {
     --left: 243px;
     --right: 263px;
@@ -299,7 +299,7 @@
     margin-top: 6px;
   }
 }
-@media (max-width: 920px) {
+@media (max-width: 980px) {
   .app {
     --header: 58px;
     --margin: 12px;
@@ -710,56 +710,6 @@
     font-size: 11px;
   }
 }
-@media (max-height: 500px) and (orientation: landscape) {
-  .app {
-    --header: 47px;
-  }
-  .train-card {
-    top: 5px;
-    right: 5px;
-    max-height: calc(100% - 10px);
-    --pad: 12px;
-  }
-  .train-card .hero {
-    height: 62px;
-  }
-  .train-card .estimate,
-  .train-card .journey {
-    display: none;
-  }
-  .stats {
-    padding-block: 4px;
-  }
-  .card-title {
-    padding: 7px 0;
-  }
-  .card-title .route-name {
-    font-size: 13px;
-    margin-top: 2px;
-  }
-  .dial {
-    max-width: 93px;
-  }
-  .card-actions {
-    padding-top: 3px;
-    padding-bottom: 7px;
-  }
-  .actions button {
-    height: 34px;
-  }
-  .compass,
-  .station-label span,
-  .scale-indicator,
-  .town {
-    display: none;
-  }
-  .station-label b {
-    font-size: 10px;
-  }
-  .map-tools {
-    bottom: 18px;
-  }
-}
 .world.tiny .station-label b {
   font-size: 10.5px;
 }
@@ -777,76 +727,6 @@
 .world.tiny .station-label {
   padding: 0 1px;
   line-height: 14px;
-}
-@media (max-height: 510px) and (orientation: landscape) and (max-width: 920px) {
-  .app.show-sheet {
-    --insetR: min(330px, 43vw);
-  }
-  .mobile-tabs {
-    left: calc(100% - var(--insetR) - 108px);
-  }
-  .mobile-tabs button {
-    font-size: 0;
-    gap: 0;
-    width: 34px;
-    height: 34px;
-    padding: 8px;
-  }
-  .show-sheet .mobile-tabs {
-    left: calc(100% - var(--insetR) - 45px);
-  }
-  .show-sheet .train-card {
-    width: calc(var(--insetR) - 10px);
-    top: 5px;
-    right: 5px;
-    bottom: auto;
-    left: auto;
-    padding-left: 0;
-  }
-  .show-sheet .map-tools,
-  .map-tools {
-    right: calc(var(--insetR) + 4px);
-    bottom: 10px;
-  }
-  .show-sheet .time-controls,
-  .time-controls {
-    bottom: 12px;
-    transform: translateX(-50%) scale(0.88);
-    height: 40px;
-  }
-  .show-sheet .attribution,
-  .attribution {
-    left: 9px;
-    bottom: 1px;
-    transform: none;
-    display: block;
-    font-size: 8px;
-  }
-  .show-sheet .train-card:not(.expanded) .hero {
-    position: relative;
-    width: 100%;
-    height: 75px;
-    background-position: 50% 55%;
-  }
-  .show-sheet .train-card:not(.expanded) .card-body,
-  .show-sheet .train-card:not(.expanded) .card-actions {
-    padding-inline: 10px;
-  }
-  .show-sheet .mobile-expand {
-    display: none;
-  }
-  .map-tools button {
-    width: 29px;
-    height: 29px;
-  }
-  .map-button-group button {
-    width: 27px;
-    height: 28px;
-  }
-  .world .layer-panel {
-    top: auto;
-    bottom: 4px;
-  }
 }
 @media (max-width: 355px) {
   .mobile-tabs button {

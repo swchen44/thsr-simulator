@@ -344,6 +344,13 @@
 .settings-form {
   overflow: auto;
 }
+.frame-rate {
+  display: block;
+  margin-top: 3px;
+  color: var(--teal);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .settings-form > label,
 .settings-form > button {
   display: flex;

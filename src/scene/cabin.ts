@@ -65,9 +65,10 @@ function cloth(bank: Materials) {
   })
   return bank.pbr('cloth', { map, roughness: 0.98, emissive: 0x343128, emissiveMap: map })
 }
-function seats(bank: Materials, plan: CabinPlan, west: boolean) {
+function seats(bank: Materials, plan: CabinPlan, west: boolean, reduced: boolean) {
   const { car, business, dir } = plan
   const b = new Batch(bank)
+  if (reduced) b.roundSegments = 1
   const { metal, plain, rubber } = bank
   const fabric = weave(bank, business)
   const mark = cloth(bank)
@@ -156,14 +157,14 @@ function seats(bank: Materials, plan: CabinPlan, west: boolean) {
   }
   return b.build(false)
 }
-function windowFrame(b: Batch, side: number, z: number, pitch: number) {
+function windowFrame(b: Batch, side: number, z: number, pitch: number, segments: number) {
   const bank = b.bank
   const depth = 1.555
   function rim(w: number, h: number, r: number, x: number, square = false) {
     const points: P[] = []
     for (let i = 0; i < 4; i++) {
-      for (let j = 0; j < 13; j++) {
-        const a = (i + j / 12) * angle
+      for (let j = 0; j <= segments; j++) {
+        const a = (i + j / segments) * angle
         const u = i === 0 || i === 3 ? 1 : -1,
           v = i < 2 ? 1 : -1
         points.push(
@@ -203,7 +204,7 @@ function windowFrame(b: Batch, side: number, z: number, pitch: number) {
   b.box(origin(side * 1.539, 2.911, z), 0.021, 0.031, 0.189, 0x838581, bank.rubber)
 }
 
-function carBody(bank: Materials, plan: CabinPlan) {
+function carBody(bank: Materials, plan: CabinPlan, reduced: boolean) {
   const { business, car, dir, half, pitch, windows, bay } = plan
   const length = half * 2
   const b = new Batch(bank)
@@ -231,7 +232,7 @@ function carBody(bank: Materials, plan: CabinPlan) {
     for (const end of [-1, 1]) b.box(pos(1.617, 2.454, (half - 0.155) * end), 0.146, 1.072, 0.313, shell)
     for (let i = 1; i <= windows; i++) {
       const z = bay(i)
-      windowFrame(b, s, z, pitch)
+      windowFrame(b, s, z, pitch, reduced ? 6 : 12)
       b.box(pos(1.553, 2.444, z + pitch / 2 - 0.002), 0.012, 1.06, 0.004, 0xb2afa5)
       const access = car === 7 && i >= 13
       const row = access ? (i === 14 ? 13 : i === 16 ? 14 : 0) : i
@@ -312,13 +313,15 @@ export class Cabin {
   sign: T.CanvasTexture
   text = ''
   plan: CabinPlan
-  constructor(bank: Materials, car: number, dir: 1 | -1) {
+  reduced: boolean
+  constructor(bank: Materials, car: number, dir: 1 | -1, reduced = false) {
+    this.reduced = reduced
     const plan = (this.plan = cabinPlan(car, dir))
-    this.root.add(carBody(bank, plan))
+    this.root.add(carBody(bank, plan, reduced))
     // Share upholstery geometry for each side. Luggage bays, end cars
     // and wheelchair spaces change the number of seats independently.
     for (const west of [true, false]) {
-      const row = seats(bank, plan, west)
+      const row = seats(bank, plan, west, reduced)
       const places = Array.from({ length: plan.windows }, (_, i) => i + 1).filter((i) =>
         isSeat(car, i, west ? 'C' : 'D'),
       )

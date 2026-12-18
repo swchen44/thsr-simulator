@@ -12,11 +12,19 @@ The browser edition uses a saved service day. **Now** syncs the Taipei clock whi
 
 ![0803 次列車在苗栗與台中之間 · Timetable replay showing 0803 between Miaoli and Taichung](screenshots/network.jpg)
 
+## iPhone 與 iPad · Mobile play
+
+**請橫向遊玩。** 建議使用更新版 Safari，先選「自動」畫質。點選車次後選「搭乘」或「駕駛」。單指拖曳移動視角，雙指縮放。搭乘時點車廂座號換位，駕駛時點中間的段位切回惰行。行駛中轉直會暫停，轉回橫向後點「繼續行駛」。
+
+在 3D 場景中行駛時，開啟 **設定 → 3D 畫質** 可查看目前的畫質和每秒繪圖幀數（FPS）。卡頓或機身發熱時可選「效能優先」。3D 需要 WebGL 2，無法載入時仍可使用地圖和儀表。
+
+**Play in landscape on phones and tablets.** Drag to look around, pinch to zoom and tap the seat number to move. Rotating to portrait pauses your trip. Rotate back and tap **Resume**. In a moving 3D scene, **Settings → 3D quality** shows the active preset and FPS. Try **Performance** if needed.
+
 ## 選一段旅程 · Try a replay
 
 點選以下連結後按 **P** 或「繼續行駛」開始，按 **M** 切換音效。在末班車開走後也能遊玩。
 
-Open a link and press **P** or tap **Resume**. Press **M** to toggle sound. Replays work outside service hours.
+Open a link and press **P** or tap **Resume**. Press **M** or tap the speaker to toggle sound. Replays work outside service hours.
 
 | 重播 · Replay | 試試看 · What to try |
 | --- | --- |

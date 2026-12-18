@@ -95,7 +95,7 @@ function contour(z: number, lead: boolean) {
   }
   return points
 }
-function skin(bank: Materials, lead: boolean) {
+function skin(bank: Materials, lead: boolean, batch?: Batch) {
   const group = new T.Group()
   const zSamples = lead
     ? [0, 0.015, 0.025, 0.045, 0.062, ...Array.from({ length: 132 }, (_, i) => (i + 1) / 12), 16, 21, 26.9]
@@ -155,6 +155,11 @@ function skin(bank: Materials, lead: boolean) {
             normal.setXYZ(j * stride + r - lo, n.x, n.y, n.z)
           }
         }
+      }
+      if (batch) {
+        batch.shape(geo, X(0, 0, 0), color, mat)
+        geo.dispose()
+        continue
       }
       const mesh = new T.Mesh(geo, mat)
       mesh.castShadow = mesh.receiveShadow = true
@@ -267,9 +272,7 @@ function face(b: Batch, tail: boolean) {
     b.beam(edge(17), rim, 0.007, 0.005, 0x898884)
   }
 }
-function windows(b: Batch, lead: boolean, plan: CabinPlan) {
-  const { windows: n, firstWindow: first, pitch } = plan
-  const bank = b.bank
+function windowMaterial(bank: Materials) {
   const windowTex = bank.canvas('window', 256, 256, (g) => {
     const glass = g.createLinearGradient(0, 0, 0, 256)
     glass.addColorStop(0, '#849cab')
@@ -296,7 +299,7 @@ function windows(b: Batch, lead: boolean, plan: CabinPlan) {
     g.lineTo(-20, 256)
     g.fill()
   })
-  const glazing = bank.pbr('window', {
+  return bank.pbr('window', {
     map: windowTex,
     envMapIntensity: 1.15,
     roughness: 0.12,
@@ -305,6 +308,11 @@ function windows(b: Batch, lead: boolean, plan: CabinPlan) {
     emissiveMap: windowTex,
     emissiveIntensity: 0.44,
   })
+}
+function windows(b: Batch, lead: boolean, plan: CabinPlan) {
+  const { windows: n, firstWindow: first, pitch } = plan
+  const bank = b.bank
+  const glazing = windowMaterial(bank)
   for (const side of [-1, 1]) {
     const yaw = (side * Math.PI) / 2
     const cutout = (
@@ -387,9 +395,16 @@ function bogies(b: Batch, lead: boolean) {
   }
 }
 
-function door(bank: Materials, side: number) {
+function door(bank: Materials, side: number, distant = false) {
   const b = new Batch(bank)
   const yaw = (side * Math.PI) / 2
+  if (distant) {
+    b.panel(X(0, 2.047, 0), 0.828, 1.974, ivory, bank.enamel, yaw)
+    b.panel(X(0.02 * side, 1.625, 0), 0.828, 0.39, orange, bank.enamel, yaw)
+    b.panel(X(0.02 * side, 1.871, 0), 0.828, 0.102, black, bank.enamel, yaw)
+    b.panel(X(0.03 * side, 2.523, 0), 0.385, 0.74, 0x273645, bank.enamel, yaw)
+    return b.build()
+  }
   b.box(X(0, 2.047, 0), 0.032, 1.974, 0.828, ivory, bank.enamel)
   b.box(X(side * 0.02, 1.625, 0), 0.008, 0.39, 0.828, orange, bank.enamel)
   b.box(X(side * 0.02, 1.871, 0), 0.008, 0.102, 0.828, black, bank.rubber)
@@ -519,6 +534,27 @@ function carShell(bank: Materials, lead: boolean, tail: boolean, plan: CabinPlan
   return group
 }
 
+// Reuse the actual shell profile and window spacing. At a distance the seals,
+// decals and undercarriage hardware are smaller than a pixel on a phone.
+function distantCoach(bank: Materials, plan: CabinPlan) {
+  const b = new Batch(bank)
+  skin(bank, false, b)
+  const glass = windowMaterial(bank)
+  for (const side of [-1, 1]) {
+    const yaw = (side * Math.PI) / 2
+    for (let i = 0; i < plan.windows; i++) {
+      const z = plan.firstWindow + i * plan.pitch
+      b.panel(X(1.703 * side, 2.455, z), 0.66, 0.76, 0xffffff, glass, yaw)
+    }
+    for (const z of doorPositions(false))
+      b.panel(X(1.52 * side, 2.05, z), 1.1, 2.1, 0x45403b, bank.rubber, yaw)
+  }
+  b.box(X(0, 1.96, 0.025), 3.17, 3.18, 0.215, 0x292d33, bank.rubber)
+  b.box(X(0, 1.98, 24.877), 3.12, 3.1, 0.058, 0xaaaeb0, bank.metal)
+  for (const z of [3.4, 21.55]) b.box(X(0, 0.32, z), 2.86, 0.6, 4.6, 0x22262b, bank.rubber)
+  return b.build()
+}
+
 export class TrainModels {
   shells = new Map<string, T.Group>()
   doors: T.Group[]
@@ -534,6 +570,17 @@ export class TrainModels {
     const lead = number === 1 || number === 12
     const key = [plan.windows, plan.firstWindow, plan.pitch, tail].join('-')
     if (!this.shells.has(key)) this.shells.set(key, carShell(this.bank, lead, tail, plan))
+    return this.shells.get(key)!.clone()
+  }
+  distant(number: number) {
+    const plan = cabinPlan(number, 1)
+    const key = 'distant-' + plan.windows + '-' + plan.pitch
+    if (!this.shells.has(key)) this.shells.set(key, distantCoach(this.bank, plan))
+    return this.shells.get(key)!.clone()
+  }
+  distantDoor(side: number) {
+    const key = 'door-' + side
+    if (!this.shells.has(key)) this.shells.set(key, door(this.bank, side, true))
     return this.shells.get(key)!.clone()
   }
   plate(number: number) {
@@ -607,10 +654,13 @@ export class TrainModels {
   }
 }
 
+type SlidingDoor = { door: T.Group; sign: number; z: number; left: boolean; simple?: T.Group }
+
 export class Train {
   root = new T.Group()
   cars: T.Group[] = []
-  doors: { door: T.Group; sign: number; z: number; left: boolean }[] = []
+  doors: SlidingDoor[] = []
+  private coaches: { base: T.Group; full: T.Group; simple?: T.Group; panels: SlidingDoor[] }[] = []
   lamps: T.Sprite[] = []
   displays: T.Mesh[] = []
   models: TrainModels
@@ -649,6 +699,8 @@ export class Train {
       obj.userData.car = number
       const car = models.shell(number, k === 11)
       car.position.z = -len / 2
+      const panels: SlidingDoor[] = []
+      if (!isEnd) this.coaches.push({ base: obj, full: car, panels })
       const letters = new Batch(bank)
       const signs = new Batch(bank)
       const { firstWindow } = cabinPlan(number, 1)
@@ -665,7 +717,7 @@ export class Train {
           const shell = models.doors[side === 1 ? 1 : 0].clone()
           shell.position.set(1.733 * side, 0, z)
           car.add(shell)
-          this.doors.push({ door: shell, sign: z < 12 ? 1 : -1, z, left: (k === 11 ? 1 : -1) === side })
+          panels.push({ door: shell, sign: z < 12 ? 1 : -1, z, left: (k === 11 ? 1 : -1) === side })
           const decal = (tile: number, dz: number, height: number, w: number, h = w) =>
             letters.panel(
               X(side * (tile === 3 ? 1.695 : 1.712), height, z + (z < 12 ? 1 : -1) * dz),
@@ -682,6 +734,7 @@ export class Train {
           decal(3, 0.83, 1.604, 0.27, 0.194)
         }
       }
+      this.doors.push(...panels)
       if (k === 0)
         for (const side of [-1, 1]) {
           const lamp = new T.Sprite(bank.items.get('halo') as T.SpriteMaterial)
@@ -701,6 +754,27 @@ export class Train {
       this.cars.push(obj)
     }
   }
+  detail(camera: P, range: number) {
+    for (const coach of this.coaches) {
+      // Use different entry and exit distances to avoid toggling near the boundary.
+      const limit = range * (coach.full.visible ? 1.06 : 0.94)
+      const near = coach.base.position.distanceToSquared(camera) <= limit * limit
+      if (near === coach.full.visible) continue
+      if (!coach.simple) {
+        const simple = this.models.distant(coach.base.userData.car)
+        simple.position.copy(coach.full.position)
+        for (const panel of coach.panels) {
+          panel.simple = this.models.distantDoor(Math.sign(panel.door.position.x))
+          panel.simple.position.copy(panel.door.position)
+          simple.add(panel.simple)
+        }
+        coach.base.add(simple)
+        coach.simple = simple
+      }
+      coach.full.visible = near
+      coach.simple.visible = !near
+    }
+  }
   update(align: Alignment, state: TrainState) {
     const { m, service, doors } = state
     if (this.destination !== service.to) {
@@ -717,6 +791,7 @@ export class Train {
       const opening = panel.left === boardingLeft ? doors : 0
       panel.door.position.z = panel.z + panel.sign * opening * 0.88
       panel.door.position.x = Math.sign(panel.door.position.x) * (1.733 - 0.146 * clamp(opening * 7, 0, 1))
+      panel.simple?.position.copy(panel.door.position)
     }
   }
 }

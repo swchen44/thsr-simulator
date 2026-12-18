@@ -63,7 +63,7 @@ export function Filters({
               e.currentTarget.blur()
             }
           }}
-          placeholder={tr('Train number or station', '搜尋車次或車站')}
+          placeholder={tr(sim.touch ? 'Train or station' : 'Train number or station', '搜尋車次或車站')}
           aria-label={tr('Train number or station', '搜尋車次或車站')}
         />
         {query ? (

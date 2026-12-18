@@ -137,6 +137,7 @@ const up = new V(0, 1, 0)
 export class Batch {
   bank: Materials
   origin: P
+  roundSegments = 2
   bins = new Map<T.Material, MeshData>()
   constructor(bank: Materials, anchor: P = origin) {
     this.bank = bank
@@ -305,7 +306,11 @@ export class Batch {
     mat: T.Material = this.bank.plain,
     rot?: T.Euler,
   ) {
-    const g = this.bank.form([w, h, d, r].join(','), () => new RoundedBoxGeometry(w, h, d, 2, r))
+    const segments = this.roundSegments
+    const g = this.bank.form(
+      [w, h, d, r, segments].join(','),
+      () => new RoundedBoxGeometry(w, h, d, segments, r),
+    )
     this.shape(g, p, color, mat, rot)
   }
   tube(a: P, b: P, r: number, color: Ink, mat: T.Material = this.bank.plain, sides = 10) {

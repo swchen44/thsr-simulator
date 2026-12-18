@@ -157,7 +157,7 @@ export function TimeControls({ sim }: SimProps) {
         </div>
       )}
       <span className="divider" />
-      <button className="set-time" onClick={() => sim.show('clock')}>
+      <button className="set-time" aria-label={tr('Set time', '設定時間')} onClick={() => sim.show('clock')}>
         <Clock3 />
         {tr('Set time', '設定時間')}
       </button>
@@ -176,6 +176,13 @@ export function TimeControls({ sim }: SimProps) {
 
 export function Settings({ sim }: SimProps) {
   const { tr } = sim
+  const { preset, fps } = sim.rendering
+  const quality = {
+    auto: tr('Automatic', '自動'),
+    high: tr('High', '精緻'),
+    balanced: tr('Balanced', '平衡'),
+    low: tr('Performance', '效能優先'),
+  }
   return (
     <div className="settings-form">
       <label>
@@ -215,12 +222,29 @@ export function Settings({ sim }: SimProps) {
       </label>
       <label>
         <Settings2 />
-        {tr('3D quality', '3D 畫質')}
-        <select value={sim.quality} onChange={(e) => sim.setQuality(e.target.value as Simulator['quality'])}>
-          <option value="auto">{tr('Automatic', '自動')}</option>
-          <option value="high">{tr('High', '精緻')}</option>
-          <option value="balanced">{tr('Balanced', '平衡')}</option>
-          <option value="low">{tr('Performance', '效能優先')}</option>
+        <span>
+          {tr('3D quality', '3D 畫質')}
+          {preset && (
+            <small className="frame-rate">
+              {quality[preset]} ·{' '}
+              {sim.paused
+                ? tr('Paused', '已暫停')
+                : fps === undefined
+                  ? tr('Measuring…', '測量中…')
+                  : fps + ' FPS'}
+            </small>
+          )}
+        </span>
+        <select
+          aria-label={tr('3D quality', '3D 畫質')}
+          value={sim.quality}
+          onChange={(e) => sim.setQuality(e.target.value as Simulator['quality'])}
+        >
+          {Object.entries(quality).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
         </select>
       </label>
       <label>

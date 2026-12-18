@@ -182,12 +182,15 @@ export function connectAudio(sim: Simulator) {
   sim.horn = horn
   // A saved audio preference still needs a fresh user gesture after page load.
   window.addEventListener('pointerdown', start)
+  // Touch may not grant activation until the finger is lifted.
+  window.addEventListener('pointerup', start)
   window.addEventListener('keydown', start, true)
   return () => {
     alive = false
     remove()
     sim.onGesture = sim.horn = undefined
     window.removeEventListener('pointerdown', start)
+    window.removeEventListener('pointerup', start)
     window.removeEventListener('keydown', start, true)
     sink?.node.disconnect()
     context?.close().catch(() => {})

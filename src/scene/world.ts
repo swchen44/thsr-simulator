@@ -15,6 +15,7 @@ import { Finish } from './finish.ts'
 import { skyState } from '../solar.ts'
 import { Sky } from './sky.ts'
 import { PaneMirror, interiorLayer } from './glass.ts'
+import { coachDetailRange, initialQuality, pixelRatio, reducedGeometry, type Preset } from './quality.ts'
 
 interface Tile {
   track: T.Group
@@ -57,8 +58,8 @@ export class World {
   ready: (() => void) | null
   firstFrames = 0
   finish?: Finish
-  quality = ''
-  automatic = 'high'
+  quality: Preset = 'balanced'
+  automatic: Preset
   slowFrames = 0
   software = false
   pausedAt = 0
@@ -91,7 +92,7 @@ export class World {
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
     this.software =
       !!ext && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
-    this.automatic = this.software ? 'low' : sim.small ? 'balanced' : 'high'
+    this.automatic = initialQuality(this.software, sim.touch, sim.small)
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = T.PCFSoftShadowMap
     this.renderer.outputColorSpace = T.SRGBColorSpace
@@ -114,7 +115,7 @@ export class World {
       this.carriageLight,
     )
     sun.castShadow = true
-    sun.shadow.mapSize.width = sun.shadow.mapSize.height = sim.small ? 1024 : 2048
+    sun.shadow.mapSize.width = sun.shadow.mapSize.height = sim.touch || sim.small ? 1024 : 2048
     Object.assign(sun.shadow.camera, { left: -42, right: 42, bottom: -42, top: 42, near: 1, far: 245 })
     sun.shadow.bias = -0.00016
     sun.shadow.normalBias = 0.031
@@ -134,6 +135,7 @@ export class World {
     host.addEventListener('lostpointercapture', this.up)
     host.addEventListener('wheel', this.wheel, { passive: false })
     host.addEventListener('dblclick', this.recenter)
+    document.addEventListener('visibilitychange', this.resetMeter)
     this.clean = sim.frame((delta, step) => {
       try {
         this.draw(delta, step)
@@ -144,22 +146,19 @@ export class World {
       }
     })
   }
+  private resetMeter = () => {
+    this.sim.rendering.reset(this.quality)
+  }
   resize = () => {
     const w = Math.max(1, this.container.clientWidth),
       h = Math.max(1, this.container.clientHeight)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.quality = this.sim.quality === 'auto' ? this.automatic : this.sim.quality
-    const minimum = this.quality === 'low'
-    const maxPixels = minimum
-      ? this.software
-        ? 340000
-        : 900000
-      : this.quality === 'balanced'
-        ? 1750000
-        : 3100000
-    this.renderer.shadowMap.enabled = !minimum
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65, Math.sqrt(maxPixels / (w * h))))
+    this.renderer.shadowMap.enabled = this.quality !== 'low'
+    this.renderer.setPixelRatio(
+      pixelRatio(w, h, devicePixelRatio, this.quality, this.sim.touch, this.software),
+    )
     this.renderer.setSize(w, h, false)
     if (this.quality === 'high' && this.renderer.extensions.has('EXT_color_buffer_float')) {
       if (!this.finish) {
@@ -220,7 +219,7 @@ export class World {
   recenter = () => {
     this.pan = { yaw: 0, pitch: 0, zoom: 1 }
   }
-  private scenery(m: number, dir: number) {
+  private scenery(m: number, dir: number, portalDistance: number) {
     const { alignment: line, bank, scene, tiles } = this
     const near = Math.floor(m / chunkSize) * chunkSize
     if (Math.abs(near - this.ridgeAt) > 2500) {
@@ -257,6 +256,15 @@ export class World {
       }
       // Prioritize immediate surroundings, and spread distant tiles over frames.
       if (j >= 2 && performance.now() - then > 6) break
+    }
+    // At full tunnel fog, less than 0.1% of the original colour survives
+    // beyond 510 m. Keep tiles loaded for a smooth exit and cull only drawing.
+    const fogged = portalDistance >= 25
+    if (this.ridge) this.ridge.visible = !fogged
+    for (const [start, tile] of tiles) {
+      const visible = !fogged || Math.abs(start + chunkSize / 2 - m) <= 600 + chunkSize / 2
+      tile.track.visible = visible
+      if (tile.scenery) tile.scenery.visible = visible && portalDistance < 600
     }
   }
   private environment(m: number, dir: number, anchor: P, tunnel: number) {
@@ -384,7 +392,7 @@ export class World {
     const { sim, camera, alignment, scene } = this
     if (!this.ready && sim.quality === 'auto' && this.automatic !== 'low' && !sim.paused && delta > 0) {
       this.slowFrames = clamp(this.slowFrames + (delta > 0.047 ? 1 : -0.32), 0, 60)
-      if (this.slowFrames > 52) {
+      if (this.slowFrames > (sim.touch ? 24 : 52)) {
         this.automatic = this.automatic === 'high' ? 'balanced' : 'low'
         this.slowFrames = 0
       }
@@ -427,9 +435,10 @@ export class World {
     const m = sideView ? sim.observerAt(state) : state.m + (onboard ? seat.offset : 138.5) * dir
     const sect = sectionAt(m)
     const underground = sect[2] === 'tunnel'
-    const tunnel = underground ? smooth(Math.min(m - sect[0], sect[1] - m) / 25) : 0
+    const portalDistance = underground ? Math.min(m - sect[0], sect[1] - m) : 0
+    const tunnel = smooth(portalDistance / 25)
     const station = stationNear(m)
-    this.scenery(m, dir)
+    this.scenery(m, dir, portalDistance)
     if (station.d < 1200) refreshDepartures(this.bank, station.i, sim.time, sim.schedule)
     if (this.consist.dir !== dir) {
       releaseGeometry(this.consist.root)
@@ -456,9 +465,10 @@ export class World {
     this.carriageLight.intensity = 0
     if (onboard) {
       let cabin = this.cabin
-      if (!cabin || cabin.plan.car !== sim.seat.car || cabin.plan.dir !== dir) {
+      const reduced = reducedGeometry(this.quality, sim.touch)
+      if (!cabin || cabin.plan.car !== sim.seat.car || cabin.plan.dir !== dir || cabin.reduced !== reduced) {
         if (cabin) releaseGeometry(cabin.root)
-        cabin = this.cabin = new Cabin(this.bank, sim.seat.car, dir)
+        cabin = this.cabin = new Cabin(this.bank, sim.seat.car, dir, reduced)
         cabin.root.traverse((obj) => obj.layers.enable(interiorLayer))
         scene.add(cabin.root)
       }
@@ -541,6 +551,9 @@ export class World {
       camera.fov = clamp((cab ? 62 : windowSeat ? 54 : 67) * zoom, 32, 99)
     }
     camera.updateProjectionMatrix()
+    const detailRange = coachDetailRange(this.quality, sim.touch, camera.fov)
+    if (exterior) this.consist.detail(camera.position, detailRange)
+    for (const train of this.traffic) if (train.root.visible) train.detail(camera.position, detailRange)
     const darkness = this.environment(m, dir, temp.copy(sideView ? camera.position : pos), tunnel)
     if (this.finish && sim.camera === 'window' && this.cabin) {
       this.pane ??= new PaneMirror(this.bank, this.scene)
@@ -550,12 +563,16 @@ export class World {
       this.reflect(sideView ? state.m : m, point(0, 3.07, -8.1), underground)
     if (this.finish) this.finish.render(this.renderer, scene, camera, onboard ? 0.92 : 0.82)
     else this.renderer.render(scene, camera)
+    if (this.ready || sim.paused || document.hidden) sim.rendering.reset(this.quality)
+    else sim.rendering.record(performance.now(), this.quality)
     if (this.ready && this.firstFrames++ > 2 && (this.day.image || this.firstFrames > 120)) {
       this.ready()
       this.ready = null
     }
   }
   dispose() {
+    document.removeEventListener('visibilitychange', this.resetMeter)
+    this.sim.rendering.reset()
     this.clean()
     this.observer.disconnect()
     const host = this.container

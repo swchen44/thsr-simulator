@@ -46,10 +46,16 @@
   color: var(--accent);
   padding: 0 4px;
 }
+.journey-view:not(.muted)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#02060d52, transparent 20%, transparent 79%, #02060d69);
+}
 .journey-ui {
   pointer-events: none;
   z-index: 1;
-  background: linear-gradient(#02060d52, transparent 20%, transparent 79%, #02060d69);
 }
 .journey-ui > * {
   pointer-events: auto;
