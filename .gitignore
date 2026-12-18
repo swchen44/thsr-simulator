@@ -1,0 +1,12 @@
+node_modules/
+/dist/
+/dist-pages/
+.venv/
+.ruff_cache/
+scratch/
+*.log
+*.local
+__pycache__/
+.env
+.env.*
+.DS_Store

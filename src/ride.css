@@ -1,0 +1,915 @@
+.journey-view,
+.journey-scene,
+.journey-ui,
+.loading {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.journey-view {
+  --gap: clamp(12px, 1.65vw, 30px);
+  background: #07111e;
+  user-select: none;
+}
+.journey-scene {
+  touch-action: none;
+  cursor: grab;
+}
+.journey-scene:active {
+  cursor: grabbing;
+}
+.journey-scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.alternate,
+.alternate .map-safe {
+  position: absolute;
+  inset: 0;
+}
+.alternate .attribution {
+  display: block;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 9px;
+}
+.cameras.fallback-notice {
+  font-size: 12px;
+  padding-inline: 12px;
+  white-space: nowrap;
+  gap: 9px;
+}
+.cameras.fallback-notice button {
+  color: var(--accent);
+  padding: 0 4px;
+}
+.journey-ui {
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(#02060d52, transparent 20%, transparent 79%, #02060d69);
+}
+.journey-ui > * {
+  pointer-events: auto;
+}
+.muted .journey-ui {
+  display: none;
+}
+.loading {
+  background: #071320;
+  display: grid;
+  place-items: center;
+}
+.loading img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  opacity: 0.28;
+  filter: blur(6px);
+}
+.loading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: center;
+  z-index: 1;
+  font-size: 17px;
+  text-shadow: 0 1px 3px black;
+}
+.loading svg {
+  width: 36px;
+  height: 36px;
+}
+.loader {
+  width: 185px;
+  height: 3px;
+  position: relative;
+  background: #ffffff36;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.loader:after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: var(--accent);
+  animation: board 1.5s infinite alternate ease-in-out;
+}
+@keyframes board {
+  to {
+    transform: translateX(150%);
+  }
+}
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ffffff26;
+  background: rgb(10 19 30 / 90%);
+  color: #f6f9fe;
+  box-shadow: 0 8px 23px #0002;
+  border-radius: 13px;
+  backdrop-filter: blur(15px);
+}
+.journey-ui > .hud,
+.hud-base,
+.finish,
+.show-hud {
+  position: absolute;
+}
+.hud button {
+  font-weight: 560;
+  font-size: 13px;
+  color: var(--sub);
+  border-radius: 8px;
+  min-height: 34px;
+}
+.hud button:hover {
+  background: #ffffff14;
+  color: white;
+}
+.hud button svg {
+  width: 17px;
+  height: 17px;
+}
+.back-map,
+.upper-tools,
+.cameras {
+  top: var(--gap);
+  padding: 6px;
+  min-height: 50px;
+  gap: 4px;
+}
+.back-map {
+  left: var(--gap);
+}
+.back-map .train-info {
+  gap: 10px;
+  padding: 0 5px 0 9px;
+  color: white;
+}
+.train-info b {
+  font-size: 17px;
+}
+.train-info .direction-tag {
+  font-size: 11px;
+}
+.train-info > svg:first-child {
+  color: var(--accent);
+}
+.upper-tools,
+.mode-menu {
+  right: var(--gap);
+}
+.cameras,
+.cue,
+.finish {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cameras button {
+  padding: 0 11px;
+}
+.cameras button[aria-pressed='true'] {
+  background: #ff813124;
+  color: var(--accent);
+}
+.cameras .divider {
+  margin: 0 4px;
+}
+.run-clock,
+.mode-menu {
+  top: calc(var(--gap) + 62px);
+  gap: 6px;
+  padding: 4px;
+}
+.run-clock {
+  left: var(--gap);
+}
+.run-clock button,
+.mode-menu button {
+  padding: 0 9px;
+  font-size: 12px;
+}
+.run-clock select {
+  padding: 3px 2px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.run-clock time {
+  font:
+    500 14px Mono,
+    monospace;
+  margin-right: 4px;
+}
+.mode-menu .assist {
+  color: var(--green);
+}
+.hud-base {
+  inset: auto var(--gap) var(--gap);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.hud-base > * {
+  pointer-events: auto;
+}
+.instruments {
+  width: max-content;
+  gap: 19px;
+  padding: 16px 20px;
+  min-height: 128px;
+}
+.instruments .dial {
+  width: 125px;
+}
+.instruments .primary {
+  color: #0d1420;
+}
+.instruments .primary:hover {
+  background: #ff9157;
+  color: black;
+}
+.leg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 160px;
+}
+.leg > span,
+.brake-info span {
+  color: var(--sub);
+  font-size: 12px;
+}
+.leg b {
+  font-size: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.leg small {
+  font-size: 13px;
+  color: #d4e0ec;
+  font-weight: 510;
+}
+.leg-progress {
+  background: #ffffff23;
+  border-radius: 5px;
+  height: 4px;
+  overflow: hidden;
+  margin: 3px 0;
+}
+.leg-progress div {
+  height: 100%;
+  background: var(--accent);
+}
+.hud-technical {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.hud-technical strong {
+  font-weight: 650;
+  color: #ffd3bf;
+}
+.hud-technical em {
+  font-style: normal;
+  background: #263343;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 10px;
+}
+.hud-technical .atc {
+  background: #ff762b;
+  color: #131924;
+  font-weight: 700;
+}
+.hud-technical i {
+  width: 3px;
+  height: 3px;
+  background: #91a1b3;
+  border-radius: 50%;
+}
+.driver-controls {
+  width: 345px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.notch-ctrl,
+.drive-actions {
+  width: 100%;
+  display: flex;
+  gap: 7px;
+}
+.notch-ctrl button {
+  flex: 1;
+  background: #ffffff0b;
+  padding: 7px;
+  height: 55px;
+}
+.notch-ctrl button kbd {
+  font-size: 10px;
+}
+.notch-ctrl .notch {
+  flex-direction: column;
+  background: #040b14;
+  color: white;
+  gap: 5px;
+}
+.notch-ctrl strong {
+  font:
+    650 20px Mono,
+    sans-serif;
+  line-height: 1;
+}
+.notch-scale {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 9px;
+}
+.notch-scale i {
+  height: 6px;
+  width: 4px;
+  background: #455266;
+  border-radius: 1px;
+}
+.notch-scale .zero {
+  height: 8px;
+  background: #99a7ba;
+}
+.notch-scale .selected {
+  height: 9px;
+  background: currentColor;
+}
+.notch.power {
+  color: var(--green);
+}
+.notch.braking {
+  color: #ffa368;
+}
+.drive-actions button {
+  background: #ffffff0d;
+  flex: 1;
+  height: 40px;
+  font-size: 12px;
+  gap: 6px;
+}
+.drive-actions button:first-child {
+  flex: 2;
+}
+.drive-actions .emergency {
+  color: #ff8b8b;
+  background: #fe4e5129;
+}
+.drive-actions .engaged {
+  background: #ea4c4c;
+  color: white;
+}
+.drive-actions .interlocked {
+  color: #ffa96e;
+  background: #ff783524;
+}
+.show-hud {
+  top: var(--gap);
+  right: var(--gap);
+  height: 42px;
+  width: 42px;
+  opacity: 0.4;
+}
+.show-hud:hover {
+  opacity: 1;
+}
+.cue {
+  bottom: calc(var(--gap) + 155px);
+  gap: 9px;
+  padding: 11px 18px;
+  font-size: 13px;
+}
+.cue svg {
+  fill: var(--accent);
+  color: var(--accent);
+  width: 9px;
+  height: 9px;
+}
+.cue.warn {
+  color: #ffcbb1;
+  border-color: #ffa371;
+}
+.cue.resume svg {
+  height: 14px;
+  width: 14px;
+}
+.cue.resume {
+  border-color: #ff813173;
+}
+.brake-info {
+  right: var(--gap);
+  bottom: calc(var(--gap) + 145px);
+  gap: 9px;
+  padding: 4px 13px 4px 6px;
+}
+.brake-info strong {
+  font-size: 13px;
+}
+.brake-info small {
+  color: var(--sub);
+  font:
+    11px Mono,
+    sans-serif;
+}
+.brake-info .icon-button {
+  width: 26px;
+}
+.finish {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 25px;
+  display: flex;
+  gap: 15px;
+  flex-direction: column;
+  align-items: center;
+}
+.finish > svg {
+  color: var(--accent);
+  height: 34px;
+  width: 34px;
+}
+.finish .actions {
+  margin-top: 9px;
+}
+.instruments .past-stop {
+  color: #ff9366;
+}
+.stop-score {
+  left: var(--gap);
+  bottom: calc(var(--gap) + 143px);
+  font-size: 13px;
+  gap: 12px;
+  padding: 11px 16px;
+}
+.stop-score b {
+  color: var(--green);
+  font-weight: 620;
+}
+.stop-report {
+  max-height: min(34vh, 320px);
+  width: min(345px, 79vw);
+  overflow-y: auto;
+}
+.stop-report h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 3px 0 10px;
+  text-align: center;
+}
+.stop-report div {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--border, #ffffff16);
+  font-size: 12px;
+  gap: 7px;
+  padding: 9px 0;
+}
+.stop-report div b {
+  margin-right: auto;
+}
+.stop-report div span:last-child {
+  text-align: right;
+  min-width: 83px;
+  color: var(--sub);
+}
+.finish {
+  max-height: calc(100% - 20px);
+  max-width: calc(100% - 20px);
+  overflow: auto;
+}
+@media (max-width: 1250px) {
+  .cameras button span {
+    display: none;
+  }
+  .cameras button {
+    padding: 0 10px;
+  }
+  .instruments {
+    gap: 12px;
+    padding: 13px;
+  }
+  .instruments .dial {
+    width: 104px;
+  }
+  .cue {
+    top: calc(var(--gap) + 125px);
+    bottom: auto;
+  }
+}
+@media (min-width: 771px) and (max-width: 895px) {
+  .train-info .direction-tag {
+    font-size: 0;
+    gap: 0;
+    padding: 5px;
+  }
+}
+@media (max-width: 770px) {
+  .journey-view {
+    --gap: 10px;
+  }
+  .cameras {
+    top: auto;
+    bottom: calc(var(--gap) + 123px);
+    padding: 3px;
+    min-height: 40px;
+  }
+  .driving .cameras {
+    top: calc(var(--gap) + 113px);
+    bottom: auto;
+  }
+  .cameras button {
+    padding: 0 7px;
+  }
+  .instruments {
+    min-height: 99px;
+    flex: 1;
+    gap: 10px;
+  }
+  .driver-controls {
+    width: 310px;
+  }
+  .driver-controls kbd {
+    display: none;
+  }
+  .hud-base {
+    gap: 8px;
+  }
+  .back-map,
+  .upper-tools {
+    padding: 3px;
+    min-height: 42px;
+    gap: 1px;
+  }
+  .upper-tools .icon-button {
+    width: 31px;
+  }
+  .train-info .direction-tag {
+    display: none;
+  }
+  .run-clock,
+  .mode-menu {
+    top: calc(var(--gap) + 54px);
+    padding: 2px;
+    gap: 3px;
+  }
+  .mode-menu button {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+  .run-clock .skip span,
+  .mode-menu .assist svg {
+    display: none;
+  }
+  .run-clock time {
+    font-size: 12px;
+  }
+  .cue {
+    top: calc(var(--gap) + 166px);
+    bottom: auto;
+    max-width: 95%;
+  }
+  .brake-info {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .instruments {
+    width: 100%;
+    justify-content: space-around;
+  }
+  .instruments .dial {
+    width: 90px;
+  }
+  .instruments .leg {
+    min-width: 128px;
+  }
+  .leg b {
+    font-size: 16px;
+  }
+  .leg small,
+  .leg > span {
+    font-size: 11px;
+  }
+  .leg {
+    gap: 4px;
+  }
+  .instruments .primary {
+    padding: 0 10px;
+  }
+  .instruments .primary svg {
+    display: none;
+  }
+  .hud-base {
+    flex-direction: column;
+  }
+  .driver-controls {
+    width: 100%;
+    padding: 8px;
+    gap: 7px;
+  }
+  .notch-ctrl button {
+    height: 44px;
+  }
+  .drive-actions button {
+    height: 36px;
+  }
+  .cue {
+    font-size: 12px;
+  }
+  .hud button {
+    font-size: 12px;
+  }
+  .run-clock button {
+    padding: 0 6px;
+  }
+}
+@media (max-height: 520px) {
+  .journey-view {
+    --gap: 5px;
+  }
+  .hud-base {
+    align-items: flex-end;
+    flex-direction: row;
+  }
+  .cameras,
+  .driving .cameras {
+    top: var(--gap);
+    bottom: auto;
+    min-height: 40px;
+    padding: 3px;
+  }
+  .instruments,
+  .driver-controls {
+    min-height: 0;
+    padding: 6px;
+    gap: 6px;
+    flex: initial;
+    width: auto;
+  }
+  .driver-controls {
+    width: 300px;
+  }
+  .notch-ctrl button {
+    height: 40px;
+  }
+  .instruments .dial {
+    width: 82px;
+  }
+  .leg {
+    gap: 3px;
+  }
+  .leg b {
+    font-size: 15px;
+  }
+  .leg small,
+  .leg > span {
+    font-size: 11px;
+  }
+  .cue {
+    top: 100px;
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+  .brake-info {
+    display: none;
+  }
+}
+.upper-tools button[aria-pressed='true'] {
+  background: #ff813124;
+  color: var(--accent);
+}
+.route-mini {
+  position: absolute;
+  top: calc(var(--gap) + 120px);
+  left: var(--gap);
+  width: clamp(174px, 17vw, 275px);
+  height: clamp(115px, 20vh, 204px);
+  overflow: hidden;
+  border-radius: 13px;
+  border: 1px solid #ffffff38;
+  box-shadow: 0 10px 24px #0004;
+  pointer-events: none;
+}
+.route-mini .map-safe {
+  inset: 0;
+}
+.route-mini .world.compact .marker {
+  --size: 13px;
+}
+.route-mini .world.compact .marker.selected {
+  --size: 20px;
+}
+.route-mini .world.compact .station-label b {
+  font-size: 10px;
+}
+.route-mini .station-label span {
+  display: none;
+}
+.route-mini .attribution {
+  display: block;
+  bottom: 4px;
+  left: 8px;
+  font-size: 8px;
+  transform: none;
+  white-space: nowrap;
+}
+@media (max-width: 770px) {
+  .route-mini {
+    top: calc(var(--gap) + 108px);
+    width: 150px;
+    height: 114px;
+  }
+  .driving .route-mini {
+    top: auto;
+    bottom: calc(var(--gap) + 137px);
+  }
+  .stop-score {
+    left: auto;
+    right: var(--gap);
+    bottom: calc(var(--gap) + 137px);
+    font-size: 11px;
+    gap: 6px;
+    padding: 9px;
+  }
+}
+@media (max-width: 640px) {
+  .driving .route-mini {
+    bottom: calc(var(--gap) + 224px);
+    width: 136px;
+    height: 98px;
+  }
+  .stop-score {
+    bottom: calc(var(--gap) + 224px);
+    flex-direction: column;
+    gap: 4px;
+    min-width: 100px;
+  }
+}
+@media (max-width: 390px), (max-height: 510px) and (max-width: 830px) {
+  .upper-tools .journey-help {
+    display: none;
+  }
+  .upper-tools,
+  .back-map {
+    gap: 0;
+  }
+  .upper-tools .icon-button {
+    width: 28px;
+  }
+  .back-map .train-info {
+    padding-inline: 4px;
+    gap: 5px;
+  }
+}
+@media (max-width: 355px) {
+  .run-clock button {
+    padding: 0 4px;
+  }
+  .run-clock time {
+    font-size: 11px;
+    margin: 0;
+  }
+  .run-clock select {
+    font-size: 11px;
+    padding: 3px 0;
+  }
+  .run-clock,
+  .mode-menu {
+    gap: 1px;
+  }
+  .mode-menu button svg {
+    display: none;
+  }
+  .mode-menu button {
+    font-size: 10.5px;
+  }
+  .hud .mode-menu {
+    gap: 0;
+  }
+  .hud .icon-button {
+    width: 26px;
+  }
+  .hud-base .instruments {
+    padding: 7px;
+  }
+  .hud-base .instruments .dial {
+    width: 75px;
+  }
+}
+@media (max-width: 430px) {
+  .seat-menu button {
+    font-size: 11px;
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .seat-menu button svg:first-child {
+    display: none;
+  }
+  .seat-menu button svg:last-child {
+    width: 12px;
+  }
+}
+@media (max-height: 520px) {
+  .route-mini,
+  .driving .route-mini {
+    top: 108px;
+    bottom: auto;
+    width: 160px;
+    height: min(115px, calc(100vh - 218px));
+  }
+  .stop-score {
+    left: auto;
+    right: var(--gap);
+    bottom: calc(var(--gap) + 110px);
+    font-size: 11px;
+    gap: 6px;
+    padding: 7px;
+  }
+  .journey-view .finish {
+    padding: 12px 23px;
+    gap: 5px;
+  }
+  .finish > svg {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (max-width: 655px) {
+  .driver-controls {
+    width: 260px;
+  }
+  .drive-actions button,
+  .notch-ctrl button {
+    font-size: 11px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .notch-ctrl button svg {
+    display: none;
+  }
+  .instruments .dial {
+    width: 69px;
+  }
+  .instruments .leg {
+    min-width: 115px;
+  }
+  .leg b {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .leg small,
+  .leg > span {
+    font-size: 10px;
+  }
+  .hud-technical {
+    gap: 4px;
+  }
+  .back-map .divider,
+  .back-map .train-info > svg {
+    display: none;
+  }
+  .cameras button {
+    padding-inline: 5px;
+  }
+  .hud-base {
+    gap: 3px;
+  }
+  .driving .cameras,
+  .cameras {
+    gap: 1px;
+  }
+}
+@media (max-width: 500px) and (min-height: 521px) {
+  .riding .route-mini ~ .cue {
+    left: auto;
+    right: var(--gap);
+    transform: none;
+    max-width: calc(100% - 180px);
+  }
+}
+@media (max-width: 640px) and (min-height: 521px) and (max-height: 570px) {
+  .driving .route-mini {
+    height: calc(100% - 454px);
+  }
+}
+@media (max-width: 630px) and (max-height: 520px) {
+  .route-mini ~ .cue {
+    left: auto;
+    right: var(--gap);
+    transform: none;
+    max-width: calc(100% - 183px);
+  }
+}

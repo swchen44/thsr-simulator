@@ -1,0 +1,83 @@
+# 測試與除錯 · Testing
+
+[開發指南](README.md) · [程式架構](architecture.md) · [發布流程](deployment.md)
+
+Run the Node tests, build both targets and open the same replay in a real browser. Unit tests exercise the simulation and data. Use the browser to check rendering, input, audio permissions and asset paths.
+
+## 提交前 · Before a pull request
+
+在完成 `npm ci` 的專案根目錄執行下列指令。建置時會自動執行 `npm run check`，只想查型別時可單獨執行。
+
+```sh
+npm test
+npm run build
+npm run build:pages
+git diff --check
+```
+
+測試採用 Node 內建的 `node:test` 和 `node:assert/strict`，直接匯入 TypeScript 模組。測試資料來自儲存庫及合成回應，不依賴上游高鐵網站。新增規則時，在對應檔案加入能重現問題的案例，先單跑該檔，再跑整套測試。
+
+```sh
+node --test tests/driving.test.mjs
+node --test --test-name-pattern="door" tests/driving.test.mjs
+```
+
+| 測試檔 | 驗證範圍 |
+| --- | --- |
+| [rail](../tests/rail.test.mjs)、[traffic](../tests/traffic.test.mjs) | 營運日、班表、各站時刻、速度、全日越行淨空與通過音效 |
+| [driving](../tests/driving.test.mjs) | 車門連鎖、過站復原、緊急煞車、坡度與雙向快慢車全程駕駛 |
+| [sim](../tests/sim.test.mjs) | 重播網址、模式切換、跨日、公告時效、靜態版不呼叫 API |
+| [feeds](../tests/feeds.test.mjs) | 12 站班表重組、異常資料、預估方向、快取與重試 |
+| [cartography](../tests/cartography.test.mjs)、[geography](../tests/geography.test.mjs) | 車站側線、地圖圖層、隧道銜接、站台與地景檔案邊界 |
+| [seating](../tests/seating.test.mjs) | 座位總數、首尾車、座位相機、月台門位與車窗 |
+| [audio](../tests/audio.test.mjs)、[solar](../tests/solar.test.mjs) | 音訊訊號、提示觸發次數、日照方向與時刻 |
+
+## 可重現情境 · Browser checks
+
+先以 `npm run dev` 開啟本機版，或在建置後執行下列指令。預覽伺服器保持運作時，在第二個終端機執行 `npm run verify:pages`。它會比對 HTTP 回應與 `dist-pages/` 的檔案內容，並檢查 HTML、CSS 和 JavaScript 的 MIME 類型。瀏覽器互動仍需另外檢查。
+
+```sh
+npm run preview:pages -- --host 127.0.0.1 --port 4183 --strictPort
+```
+
+使用 [README 的四個重播網址](../README.md) 進行線上驗證，或點下表開啟本機預覽。各情境都從暫停開始，先確認車次、時間和視角，再按 **P**。在網址末端加上 `&lang=en` 或 `&lang=zh` 可固定語言。
+
+| 情境 | 操作及預期結果 |
+| --- | --- |
+| [苗栗越行](http://127.0.0.1:4183/?train=1505&at=08:23:09&mode=ride&view=exterior&light=day) | 外部視角看到 1505 停站，約 08:23:15 有同向 0205 通過。按 **C** 切至月台，兩列車分處不同股道。 |
+| [0803 進站](http://127.0.0.1:4183/?train=0803&at=07:10:15&mode=drive&light=day) | 駕駛室從隧道內開始。保持輔助開啟和初始煞車段位，可加快至 10×。檢查苗栗停車成績及開門，再按 **D** 關門。上鎖後按 **W** 起步。 |
+| [台中發車](http://127.0.0.1:4183/?train=0803&at=07:31:51&mode=ride&view=trackside&seat=4-8A&light=sunset) | 確認月台視角對準第 4 車，開啟聲音，關門時提示一次。07:32 發車。 |
+| [0108 商務車](http://127.0.0.1:4183/?train=0108&at=08:14&mode=ride&view=cabin&seat=6-8A&light=auto) | 第 6 車 8A。按 **C** 切到座位視角，再按 **E** 選另一側座位，確認窗景方向改變。 |
+
+### 撰寫重播網址 · Replay parameters
+
+[openReplay](../src/replay.ts) 使用內建班表。從 `?train=0803` 開始，其他參數用 `&` 連接。無效車次會保留一般開場。指定有效車次後，重播會暫停等候操作。
+
+| 參數 | 值 |
+| --- | --- |
+| `train` | 完整車次字串，保留前導零 |
+| `at` | 台北時間 `HH:mm` 或 `HH:mm:ss`。起站發車前 60 秒起至終點抵達前有效，凌晨 03:00 前屬前一營運日 |
+| `mode` | `ride` 或 `drive`，省略時留在地圖 |
+| `view` | `cab`、`cabin`、`window`、`exterior`、`trackside`，用於搭乘或駕駛 |
+| `seat` | 車號、連字號、排號與英文座號，例如 `6-8A`。月台視角會定位到該車的門邊 |
+| `light` | `auto`、`day`、`sunset`、`night` |
+| `lang` | `zh` 或 `en` |
+
+### 畫面及網路 · UI and network
+
+- 在 1440 × 900 和 390 × 844 測試，另檢查 320 × 568 的小螢幕。從地圖搜尋車次，開啟時刻表、座位和設定。以滑鼠、鍵盤或觸控測試縮放、切換視角和返回地圖。確認選單能關閉、按鈕與讀數沒有重疊。
+- 從地圖反覆進出 3D，確認畫布沒有累積、離開後無行駛音。以開發者工具檢查 Console 和 Network。使用 Pages 時，資源應載自專案子路徑，不應請求 `/api/`。
+- 本機版另查[三個端點](data.md)。中斷外部網路或模擬 503 時，內建車次應可繼續行駛。恢復連線後，確認同步時鐘才會將回放切換到可用的當日班表。
+
+## 常見問題 · Troubleshooting
+
+| 症狀 | 排查方式 |
+| --- | --- |
+| Node 無法載入 `.ts` | 用 `node --version` 確認版本，建議 Node.js 24，切換版本後重跑 `npm ci` |
+| 首頁可見，3D 或地形載入失敗 | 檢查 WebGL 2、硬體加速與 Network 裡的 `terrain/`、`surfaces/` 和動態 JS。檢查 `base: './'` 和部署目錄。無 WebGL 2 可用時仍可看地圖與儀表 |
+| 車子不動 | 檢查是否暫停、段位、車門與連鎖狀態。手動停站須完整開關門。搭乘模式會等到表定發車時間 |
+| 沒有音效 | 點一下頁面，確認 **M**、音量與分頁靜音設定。檢查 `audio/processor.js` 的請求和瀏覽器音訊權限 |
+| 發布後內容比對失敗 | 確認建置自相同版本、正確分支與網址。等 Pages 完成部署再比對。只差文字檔時檢查 Git 換行轉換 |
+| 更新班表後案例失敗 | 先查車次、停站和時刻差異，重選等效情境，保留原測試要保障的行為 |
+
+回報問題時附上提交版本、完整重播網址、瀏覽器與螢幕尺寸、語言、操作順序及預期與實際結果。若只發生在本機版，請附班表日期及端點狀態碼。

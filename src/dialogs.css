@@ -1,0 +1,444 @@
+.modal {
+  padding: 22px;
+  color: inherit;
+  width: min(440px, 94vw);
+  max-height: min(85dvh, 760px);
+  overflow: hidden;
+}
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.modal-seats {
+  width: min(94vw, 510px);
+  height: min(88dvh, 710px);
+}
+.car-strip {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+.car-strip button {
+  padding: 0;
+  border-radius: 5px;
+  background: #223246;
+  height: 34px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--sub);
+}
+.car-strip .business-car {
+  background: #522f3a;
+  color: #ffce9b;
+}
+.car-strip .access-car {
+  background: #214158;
+  color: #89d8ed;
+}
+.car-strip button:is(:hover, [aria-pressed='true']) {
+  background: var(--accent);
+  color: #151c24;
+  font-weight: 700;
+}
+.car-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 19px 0 14px;
+  gap: 4px;
+  font-size: 13px;
+}
+.car-info span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--quiet);
+}
+.car-info svg,
+.seat-row svg {
+  width: 14px;
+  height: 14px;
+}
+.seat-plans {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #445b71 transparent;
+  padding: 10px 12px;
+  background: #091322;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  gap: 8px;
+}
+.seat-row,
+.seat-row > div {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.seat-row {
+  gap: 9%;
+}
+.seat-row button,
+.seat-row i {
+  padding: 0;
+  width: clamp(34px, 10.6vw, 58px);
+  height: 36px;
+  font-weight: 600;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.seat-row button {
+  background: #143d46;
+  color: #e2efef;
+  border: 1px solid #426169;
+  border-bottom-width: 4px;
+  border-radius: 6px;
+  gap: 2px;
+}
+.business-plan .seat-row button {
+  background: #563642;
+  border-color: #765562;
+}
+.seat-row .wheelchair {
+  background: #163651;
+  color: #97def9;
+  border: 1px dashed #4286ac;
+  font-size: 11px;
+  gap: 0;
+}
+.seat-row button:is(:hover, [aria-pressed='true']) {
+  background: var(--accent);
+  color: #101b2a;
+  border-color: #d95f24;
+}
+@media (max-width: 485px) {
+  .car-strip {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .seat-row {
+    gap: 7%;
+  }
+  .seat-row > div {
+    gap: 4px;
+  }
+  .seat-plans {
+    padding: 10px 5px;
+  }
+  .seat-row button {
+    font-size: 11px;
+  }
+  .seat-row .wheelchair {
+    font-size: 9px;
+  }
+}
+@media (max-height: 420px) {
+  .modal-seats .modal-heading,
+  .modal-seats .modal-note,
+  .car-info {
+    margin-block: 0 5px;
+  }
+  .modal-seats .modal-note {
+    display: none;
+  }
+  .car-info {
+    margin-top: 6px;
+  }
+}
+.modal::backdrop {
+  background: #020914ac;
+  backdrop-filter: blur(5px);
+}
+
+.modal {
+  margin: auto;
+  box-shadow: 0 32px 92px #0006;
+  background: #101b2a;
+}
+.modal h2 {
+  font-size: 21px;
+}
+.modal-heading {
+  justify-content: space-between;
+  flex-shrink: 0;
+  margin: -6px -6px 15px 0;
+}
+.modal-sub {
+  color: var(--quiet);
+  margin: -8px 0 20px;
+  font-size: 13px;
+}
+.modal-timetable,
+.modal-station {
+  width: min(94vw, 620px);
+  height: min(85dvh, 680px);
+}
+.table-search,
+.station-search,
+.station-controls,
+.crowd {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 14px;
+}
+.table-search .search {
+  flex: 1;
+}
+.table-search .filters,
+.station-controls .filters {
+  min-width: 225px;
+}
+.table-heading,
+.schedule > button:not(.link) {
+  display: grid;
+  grid-template-columns: 1fr 2.45fr 1.1fr 0.95fr 14px;
+  padding: 0 13px;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+}
+.table-heading,
+.stop-heading {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--quiet);
+  border-bottom: 1px solid var(--edge);
+  padding-block: 8px;
+}
+.schedule {
+  position: relative;
+  flex: 1;
+}
+.schedule > button:not(.link) {
+  min-height: 47px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 480;
+}
+.schedule > button:hover,
+.stop-line.full button:hover,
+.key-row:hover {
+  background: #ffffff06;
+}
+.schedule time {
+  color: #d9e3ef;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.schedule .route-name {
+  font-size: 13px;
+  color: #d2dbe6;
+}
+.schedule i {
+  margin-left: 9px;
+  vertical-align: middle;
+}
+.schedule > button > svg {
+  color: var(--quiet);
+  width: 16px;
+  height: 16px;
+}
+.modal-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--quiet);
+  margin-top: 17px;
+  font-size: 12.5px;
+}
+.modal-note i {
+  margin-left: 4px;
+}
+.station-search select {
+  font-size: 17px;
+  font-weight: 540;
+}
+.station-search .muted,
+.station-controls label,
+.crowd {
+  font-size: 13px;
+}
+.crowd {
+  background: #ffffff06;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 7px;
+  color: var(--sub);
+}
+.crowd b {
+  color: var(--green);
+}
+.crowd .level-3,
+.crowd .level-4 {
+  color: #ffb653;
+}
+.crowd .level-5 {
+  color: #ff795f;
+}
+.crowd small {
+  color: var(--quiet);
+}
+.station-controls label {
+  cursor: pointer;
+  color: var(--sub);
+}
+.station-controls input {
+  margin-right: 6px;
+}
+.board.table-heading,
+.schedule.board > button:not(.link) {
+  grid-template-columns: 1fr 1fr 1.55fr 1.6fr 14px;
+}
+.prose {
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.65;
+  padding-right: 6px;
+}
+.prose h3 {
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 16px;
+  margin: 18px 0 7px;
+}
+.prose h3:first-child {
+  margin-top: 0;
+}
+.prose h3 svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+.prose p {
+  margin: 0 0 12px;
+}
+.prose a {
+  color: #ff985f;
+}
+.prose a svg {
+  width: 12px;
+  height: 12px;
+}
+.key-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding: 7px 0;
+}
+.key-row kbd {
+  min-width: 60px;
+  text-align: center;
+  color: white;
+  padding: 4px;
+}
+.settings-form {
+  overflow: auto;
+}
+.settings-form > label,
+.settings-form > button {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 12px;
+  min-height: 57px;
+  color: #d7e1eb;
+  cursor: pointer;
+  width: 100%;
+}
+.settings-form > * + * {
+  border-top: 1px solid var(--line);
+}
+.settings-form > button:hover {
+  color: var(--accent);
+}
+.settings-form svg {
+  width: 18px;
+  height: 18px;
+  color: #98acbf;
+}
+.settings-form select,
+.settings-form input {
+  margin-left: auto;
+}
+.settings-form input[type='range'] {
+  max-width: 37%;
+}
+.journey-intro {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding-bottom: 16px;
+}
+.stop-heading {
+  display: grid;
+  grid-template-columns: auto 58px 58px;
+  padding-right: 25px;
+}
+.stop-heading span:not(:first-child) {
+  text-align: right;
+}
+.stop-line.full {
+  --indent: 11px;
+}
+.stop-line.full button {
+  height: 42px;
+  font-size: 14px;
+  gap: 8px;
+}
+.stop-line.full time {
+  text-align: right;
+  width: 50px;
+}
+.stop-line.full small {
+  color: var(--quiet);
+}
+.stop-line.full button > svg {
+  color: var(--quiet);
+  width: 16px;
+  height: 16px;
+}
+.set-clock {
+  text-align: center;
+}
+.set-clock input {
+  display: block;
+  margin: 20px auto;
+  background: #0a131e;
+  border: 1px solid var(--line);
+  color: white;
+  font:
+    530 34px Mono,
+    sans-serif;
+  border-radius: 10px;
+  padding: 10px 16px;
+  max-width: 100%;
+}
+.set-clock p {
+  margin: 16px 0 22px;
+  color: var(--sub);
+}
+.time-examples {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+}
+.time-examples button {
+  background: var(--button);
+  border-radius: 6px;
+  padding: 7px;
+  flex: 1;
+  font-size: 13px;
+}
+.time-examples button:hover {
+  background: #33465e;
+}
