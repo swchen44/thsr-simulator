@@ -46,8 +46,18 @@ https://polyhaven.com/a/tiled_floor_001
 
 The train preview, tree sprites, building facades and concourse glazing
 were made with OpenAI image generation for this simulator. The train,
-station, scenery and audio are generated in code, with selected architectural
+station, scenery and train sounds are generated in code, with selected architectural
 meshes built in Blender. The Google Maps link opens an external map.
+
+The chime and bilingual scripts were written for this simulator.
+Arrival voices were synthesized offline with Kokoro-82M-v1.1-zh
+(zf_008, zf_036 and af_sol), using the ONNX conversion. Model weights
+are published under Apache-2.0 and are not bundled with the game.
+https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+https://huggingface.co/onnx-community/Kokoro-82M-v1.1-zh-ONNX
+https://www.apache.org/licenses/LICENSE-2.0
+Transfer references and generation instructions
+https://github.com/swchen44/thsr-simulator/blob/main/docs/announcements.md
 
 Runtime software, icons and fonts
 
