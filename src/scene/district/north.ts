@@ -1,4 +1,5 @@
 import { type Site, type Block, cream, silver, dark, teal } from './kit.ts'
+import { firstPlaza } from './outlets.ts'
 import {
   atrium,
   bus,
@@ -399,8 +400,8 @@ export function taoyuan(site: Site) {
   }
   mrt.block(0, 0, 0, 45, 11, 41, 0xbac1d7, site.glass)
   mrt.sign(0, 16.6, 24.6, 29, 5.5, 'A18 高鐵桃園站', 'Airport MRT', '#624684')
-  walkway(site, 32, 16, 81, 25, 5.8, 9)
-  walkway(site, 112, 57, 166, 64, 7, 8)
+  walkway(site, 32, -20, 87, -20, 5.8, 9)
+  firstPlaza(site)
   const retail = site.frame(217, 99, -88)
   retail.block(0, 0, 0, 160, 8.87, 40, 0xc4b097, site.glass)
   retail.box(0, 8, 0, 161, 3.18, 41.4, 0xc5aa89)

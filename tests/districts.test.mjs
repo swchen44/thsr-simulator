@@ -7,7 +7,9 @@ import { stationNear } from '../src/layout.ts'
 import { offlineServices, stations } from '../src/rail.ts'
 import { openReplay } from '../src/replay.ts'
 import { Alignment } from '../src/scene/alignment.ts'
+import { streetscape } from '../src/scene/district/city.ts'
 import { buildDistrict, District, models } from '../src/scene/district/index.ts'
+import { Site } from '../src/scene/district/kit.ts'
 import { Materials, releaseGeometry } from '../src/scene/kit.ts'
 import { Simulator } from '../src/sim.ts'
 import { mapsURL, stationSlug, stationViews } from '../src/stationViews.ts'
@@ -176,6 +178,33 @@ function cast(objects, a, b) {
     length = direction.length()
   return new Raycaster(a, direction.normalize(), 0, length).intersectObjects(objects, false)[0]
 }
+
+test('wide pedestrian streets retain their full width without vehicles or lane markings', () => {
+  const { roads } = JSON.parse(resource('terrain/districts/taoyuan.json'))
+  const path = roads.find(([width, lift]) => width <= -8 && !lift)
+  assert.ok(path, 'Taoyuan should include pedestrian streets wider than a footpath')
+  const bank = new MockMaterials()
+  const site = new Site(bank, 3)
+  const blocks = { roads: [[path[0], 0, -50, 0, 50, 0]], areas: [], buildings: [], rails: [] }
+  streetscape(site, blocks, new Uint8Array(256 * 256).fill(7), false, false)
+  const root = site.done()
+  root.updateMatrixWorld(true)
+  const meshes = []
+  root.traverse((o) => {
+    if (o.isMesh) meshes.push(o)
+  })
+  const height = (z) => cast(meshes, new Vector3(0, 3, z), new Vector3(0, -1, z)).point.y
+  const edge = Math.abs(path[0]) / 4
+  assert.ok(height(0) > 0.1)
+  assert.equal(height(0), height(edge - 0.05))
+  assert.ok(height(edge + 0.05) < height(0))
+  for (const mesh of meshes) {
+    mesh.geometry.computeBoundingBox()
+    assert.ok(mesh.geometry.boundingBox.max.y < 0.2)
+  }
+  releaseGeometry(root)
+  bank.dispose()
+})
 
 // A ray that starts inside a building can miss its back-facing walls.
 function insideFootprint([x, y, z], [, height, , ...coords]) {

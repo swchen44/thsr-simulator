@@ -17,7 +17,7 @@ Run the dev server and append `?station=hsinchu&spot=2&light=day&lang=en` to ins
 | 0 | [南港](https://swchen44.github.io/thsr-simulator/?station=nangang&lang=zh) `nangang` | 南港雙塔 | 南興公園 | [車站與商場](https://market.ltn.com.tw/article/8505) · [南興公園](https://ppfcc.org/park/p0058/) |
 | 1 | [台北](https://swchen44.github.io/thsr-simulator/?station=taipei&lang=zh) `taipei` | 新光摩天大樓 | 京站 | [臺北車站](https://www.railway.gov.tw/tra-tip-web/tip/tip005/tip511/detail/0999020200159) · [新光大樓](https://time.udn.com/udntime/story/122835/7899563) |
 | 2 | [板橋](https://swchen44.github.io/thsr-simulator/?station=banqiao&lang=zh) `banqiao` | 市民廣場 | 板信雙子星 | [站前與街區](https://54aming.com/articles/75c82a) |
-| 3 | [桃園](https://swchen44.github.io/thsr-simulator/?station=taoyuan&lang=zh) `taoyuan` | 機捷 A18 | 華泰名品城 | [高鐵桃園站](https://commons.wikimedia.org/wiki/File:THSR-Taoyuan.JPG) · [周邊](https://travel.tycg.gov.tw/zh-tw/Travel/Attraction/479) |
+| 3 | [桃園](https://swchen44.github.io/thsr-simulator/?station=taoyuan&lang=zh) `taoyuan` | 機捷 A18 | [華泰名品城](https://swchen44.github.io/thsr-simulator/?station=taoyuan&spot=3&lang=zh) | [高鐵桃園站](https://commons.wikimedia.org/wiki/File:THSR-Taoyuan.JPG) · [周邊](https://travel.tycg.gov.tw/zh-tw/Travel/Attraction/479) · [第一廣場噴水池](https://www.openstreetmap.org/node/5770012141) · [園區實景](https://www.gloriaoutlets.com/chi/) |
 | 4 | [新竹](https://swchen44.github.io/thsr-simulator/?station=hsinchu&lang=zh) `hsinchu` | 六家車站 | 暐順經貿大樓 | [站房曲面](https://www.krisyaoartech.com/data/catalog/file/240402_web-TC.pdf#page=18) · [暐順經貿大樓](https://www.gfc.com.tw/announcement/142) |
 | 5 | [苗栗](https://swchen44.github.io/thsr-simulator/?station=miaoli&lang=zh) `miaoli` | 豐富車站 | 客家圓樓 | [高鐵苗栗站](https://tecoie.teco.com.tw/en/project/40) · [圓樓與水岸](https://romantichakka.com/attraction/articles?a=956) |
 | 6 | [台中](https://swchen44.github.io/thsr-simulator/?station=taichung&lang=zh) `taichung` | 新烏日車站 | 捷運綠線 | [站房工程](https://www.continental-engineering.com/zh/projects/taiwan-high-speed-rail-contract-250/) · [台中觀光旅遊網](https://travel.taichung.gov.tw/zh-tw/attractions/intro/946) |
@@ -39,7 +39,7 @@ Run the dev server and append `?station=hsinchu&spot=2&light=day&lang=en` to ins
 [![左營站行人視角，站名在樓梯平台上方 · Zuoying from street level](../screenshots/zuoying.jpg)](https://swchen44.github.io/thsr-simulator/?station=zuoying&spot=4&light=day&lang=zh)
 
 1. 先開 [stationViews.ts](../src/stationViews.ts)。`eye` 是相機位置，`aim` 是目標點，兩者依序為 `[x, y, z]`。改景點位置時，連同 `aim` 一起更新。站名支援英文代號與繁體中文，時間可用 `day`、`sunset`、`night`。
-2. 依上表編號尋找建築函式。北部 0–3 在 [north.ts](../src/scene/district/north.ts)，中部 4–7 在 [central.ts](../src/scene/district/central.ts)，南部 8–11 在 [south.ts](../src/scene/district/south.ts)。[details.ts](../src/scene/district/details.ts) 負責廣場、候車棚、空橋、植栽、燈光及行人。
+2. 依上表編號尋找建築函式。北部 0–3 在 [north.ts](../src/scene/district/north.ts)，中部 4–7 在 [central.ts](../src/scene/district/central.ts)，南部 8–11 在 [south.ts](../src/scene/district/south.ts)。[details.ts](../src/scene/district/details.ts) 負責廣場、候車棚、空橋、植栽、燈光及行人。桃園的[第一廣場](../src/scene/district/outlets.ts) 以噴水池為原點，從 A18 連通階梯向外看。店面以商品類別示意。
 3. [Site 與 Block](../src/scene/district/kit.ts) 以公尺為單位。`site.frame(x,z,角度)` 的正面朝局部 +Z，正角使正面向 +X 轉。`box` 的 Y 是中心，`block` 的 Y 是底面。每站共用 1024 × 1024 的招牌材質圖集，最多 16 種文字組合。公用材質和幾何批次在 [kit.ts](../src/scene/kit.ts)。
 4. 站別原點位於月台中心下方或上方的廣場基準面。面向里程增加方向，+X 在右，+Y 朝上，+Z 指向里程減少方向。相同原點由 [Alignment.frame](../src/scene/alignment.ts) 和 [axes](../tools/districts.py) 從南下軌中心右移 2.25 公尺算出。Blender 內部座標為 `(x, -z, y)`，匯出時轉成 Y 向上。
 5. 若手工建築替換了一般建物，在 [districts.py](../tools/districts.py) 的 `custom` 加入對應 OSM way ID，更新區域資料，避免兩個模型重疊。新增 GLB 時同步更新 [models](../src/scene/district/index.ts) 與四個資產的產生流程。
@@ -93,9 +93,11 @@ python tools/district_cover.py
 | 圖層 | 表頭與單位 | 類別 |
 | --- | --- | --- |
 | `buildings` | 用途、高度的十分之一公尺數、外觀種子 | 0 一般、1 商辦、2 廠房、3 商店、4 立體停車場、5 出入口 |
-| `roads` | 半公尺為單位的全寬、抬升公尺 | 包含步道和跨線橋 |
+| `roads` | 全寬（絕對值乘 0.5 公尺）、抬升公尺 | 負值標記徒步街、步道與自行車道，避免生成汽車和車道線 |
 | `rails` | 類別、抬升公尺 | 0 台鐵、1 捷運、2 糖鐵 |
 | `areas` | 類別 | 1 綠地、2 水面、3 停車場、4 運動場、5 廣場 |
+
+The first number in a road record is signed. A negative number identifies a pedestrian street, footway or cycleway. Use half the absolute value for the width in metres. Keep the sign when rebuilding so that the renderer omits vehicle traffic and road markings on wide paths.
 
 [地表建置器](../tools/district_cover.py) 讀取 Impact Observatory、Microsoft 與 Esri 的 [2025 土地覆蓋分類](https://registry.opendata.aws/io-lulc/)，並擷取兩個日期的 [Copernicus Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) 紅光與近紅外線小區塊。程式會快取 `scratch/51Q_2025.tif`、`scratch/51R_2025.tif` 和 `scratch/s2/` 下的各站資料。站名順序或位置改變時，請先移走對應的視窗快取再產生。網路需要允許 HTTP Range 讀取。
 

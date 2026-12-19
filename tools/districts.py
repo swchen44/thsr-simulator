@@ -294,7 +294,10 @@ def generate():
             base = 0
             if "bridge" in t and number(t.get("layer")) > 0:
                 base = 7 if highway == "footway" else min(12, 6 * number(t["layer"]))
-            header = [round(w * 2), round(base)]
+            # Wide pedestrian streets are still pedestrian. Preserve the
+            # physical width without making the renderer guess from it.
+            non_motorised = highway in ("pedestrian", "footway", "cycleway")
+            header = [round(w * (-2 if non_motorised else 2)), round(base)]
             dest = zone["roads"]
         elif rail in ("rail", "subway", "light_rail", "narrow_gauge"):
             if rail == "rail" and (t.get("gauge") != "1067" or i in (0, 1, 2, 3)):

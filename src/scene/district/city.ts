@@ -260,7 +260,7 @@ export function streetscape(
   const leaves = foliage(bank)
   openSpaces(site, data.areas, r, reduced, water)
   for (const road of data.roads) {
-    const width = road[0] / 2
+    const width = Math.abs(road[0]) / 2
     // The road layer tag supplies ordering only. Zuoying has track at
     // plaza +2.8 m. Raise the bridges over its approach and span the
     // entire railway without dropping a pier at every OSM shape point.
@@ -271,7 +271,8 @@ export function streetscape(
         b = p(xy[j].x, lift, xy[j].y)
       const near = Math.min(a.length(), b.length()) < (reduced ? 210 : 338)
       const len = a.distanceTo(b)
-      if (width < 3) {
+      // Negative widths mark non-motorised paths, even on broad plazas.
+      if (road[0] < 0 || width < 3) {
         if (near && len > 0.8) deck.beam(a.setY(0.15), b.setY(0.15), width, 0.046, 0xb6b3a6, bank.matte)
         continue
       }
