@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Texture, Vector3 } from 'three'
-import { stations } from '../src/rail.ts'
+import { Scene, Texture, Vector3 } from 'three'
+import { offlineServices, runningAt, stateAt, stations } from '../src/rail.ts'
 import { Cabin } from '../src/scene/cabin.ts'
 import { Materials, releaseGeometry } from '../src/scene/kit.ts'
 import { coachDetailRange, reducedGeometry } from '../src/scene/quality.ts'
 import { Train, TrainModels } from '../src/scene/train.ts'
+import { World } from '../src/scene/world.ts'
 
 // Build the same meshes in Node without requiring WebGL or image decoders.
 class GeometryMaterials extends Materials {
@@ -28,6 +29,35 @@ function cost(root) {
   })
   return { meshes, triangles }
 }
+
+test('1563 at Miaoli can render 0295 overtaking with no opposing train in the first slot', () => {
+  const service = offlineServices.find((s) => s.id === '1563')
+  const bank = new GeometryMaterials()
+  const models = new TrainModels(bank)
+  const scene = new Scene()
+  const world = Object.assign(Object.create(World.prototype), {
+    scene,
+    traffic: [],
+    alignment: { place: (car, at) => car.position.set(0, 0, at - stations[5].m) },
+  })
+  const frame = (time) => {
+    world.sim = { time, active: runningAt(offlineServices, time) }
+    const visible = world.passing(stateAt(service, time), models)
+    for (const train of visible) train.detail(new Vector3(), 50)
+    return visible
+  }
+  const arrival = service.stops.find((s) => s.i === 5).arr
+  assert.deepEqual(frame(arrival - 14), [])
+  const visible = frame(arrival + 16)
+  assert.equal(world.traffic[0], undefined)
+  assert.equal(visible.length, 1)
+  assert.equal(visible[0], world.traffic[1])
+  assert.ok(visible[0].root.visible)
+  assert.deepEqual(frame(arrival + 55), [])
+  assert.ok(!visible[0].root.visible)
+  releaseGeometry(scene)
+  bank.dispose()
+})
 
 test('manual High and desktop Balanced retain full detail and zoom extends the detailed range', () => {
   assert.equal(coachDetailRange('high', true, 65), Infinity)

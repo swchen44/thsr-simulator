@@ -52,7 +52,8 @@ export class World {
   train?: { models: TrainModels; consist: Train; cab: Cab }
   cabin?: Cabin
   carriageLight = new T.PointLight(0xfff5d9, 0, 10, 1.65)
-  traffic: Train[] = []
+  // Opposing and overtaking services load independently. Either slot can be empty.
+  private traffic: [Train?, Train?] = []
   alignment: Alignment
   sim: Simulator
   tiles = new Map<number, Tile>()
@@ -375,6 +376,7 @@ export class World {
   }
   private passing(state: TrainState, models: TrainModels) {
     const nearby = nearbyTrains(state, this.sim.active, this.sim.time)
+    const visible: Train[] = []
     for (let i = 0; i < 2; i++) {
       const other = nearby[i]
       let train = this.traffic[i]
@@ -389,9 +391,11 @@ export class World {
       }
       train.root.visible = true
       train.update(this.alignment, other)
+      visible.push(train)
     }
+    return visible
   }
-  private reflect(m: number, at: P, inside: boolean, consist: Train) {
+  private reflect(m: number, at: P, inside: boolean, consist: Train, passing: Train[]) {
     if (!this.finish) return
     const stamp = performance.now()
     const key = this.sim.lighting + inside + Math.floor(this.sim.time / 300)
@@ -414,7 +418,6 @@ export class World {
     // Record the nearby sky, structures and tree line at windscreen height.
     // Skip the train surfaces that sample this very cube during the main pass.
     this.mirror.position.copy(at)
-    const passing = this.traffic.filter((train) => train.root.visible)
     consist.root.visible = false
     for (const train of passing) train.root.visible = false
     const shadow = this.renderer.shadowMap
@@ -620,7 +623,7 @@ export class World {
     consist.update(alignment, state)
     consist.root.visible = exterior
     train.cab.root.visible = sim.camera === 'cab'
-    this.passing(state, train.models)
+    const passing = this.passing(state, train.models)
     const base = consist.cars[car]
     const { yaw, pitch, zoom } = this.pan
     const pos = base.position
@@ -725,14 +728,14 @@ export class World {
     camera.updateProjectionMatrix()
     const detailRange = coachDetailRange(this.quality, sim.touch, camera.fov)
     if (exterior) consist.detail(camera.position, detailRange)
-    for (const train of this.traffic) if (train.root.visible) train.detail(camera.position, detailRange)
+    for (const train of passing) train.detail(camera.position, detailRange)
     const darkness = this.environment(m, dir, temp.copy(sideView ? camera.position : pos), tunnel)
     if (this.finish && sim.camera === 'window' && this.cabin) {
       this.pane ??= new PaneMirror(this.bank, this.scene)
       this.pane.render(this.renderer, scene, camera, this.cabin.root, seat.x, darkness)
     } else this.pane?.hide()
     if (exterior && this.day.image && this.firstFrames >= 1)
-      this.reflect(sideView ? state.m : m, point(0, 3.07, -8.1), underground, consist)
+      this.reflect(sideView ? state.m : m, point(0, 3.07, -8.1), underground, consist, passing)
     if (this.finish) this.finish.render(this.renderer, scene, camera, onboard ? 0.92 : 0.82)
     else this.renderer.render(scene, camera)
     if (this.ready || sim.paused || document.hidden) sim.rendering.reset(this.quality)
