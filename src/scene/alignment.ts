@@ -1,5 +1,5 @@
 import { Vector3, type Object3D } from 'three'
-import { clamp, mix, sectionAt, smooth, type Service } from '../rail.ts'
+import { clamp, mix, sectionAt, smooth, stations, type Service } from '../rail.ts'
 import { halfSpacing, routeLane, stationNear } from '../layout.ts'
 
 const step = 50,
@@ -39,17 +39,29 @@ export class Alignment {
   use: Uint8Array
   index: Int32Array
   features: Int16Array
-  constructor(center: ArrayBuffer, height: ArrayBuffer, use: ArrayBuffer, corridor: ArrayBuffer) {
-    const size = new Int32Array(corridor, 0, 1)[0]
-    this.index = new Int32Array(corridor, 4, size + 1)
-    this.features = new Int16Array(corridor, (size + 2) * 4)
+  plaza: number[]
+  constructor(center: ArrayBuffer, height: ArrayBuffer, use?: ArrayBuffer, corridor?: ArrayBuffer) {
+    if (corridor) {
+      const size = new Int32Array(corridor, 0, 1)[0]
+      this.index = new Int32Array(corridor, 4, size + 1)
+      this.features = new Int16Array(corridor, (size + 2) * 4)
+    } else {
+      this.index = new Int32Array()
+      this.features = new Int16Array()
+    }
     this.keys = new Int32Array(center)
     this.terrain = new Uint8Array(height)
-    this.use = new Uint8Array(use)
+    this.use = use ? new Uint8Array(use) : new Uint8Array()
+    // Match street level to the platform slab. The first four stops
+    // are underground and the southern terminus is at grade.
+    this.plaza = stations.map(({ m }, i) => this.point(m).y + (i < 4 ? 14 : i === 11 ? -2.8 : -14.2))
   }
-  static async load() {
+  static async load(stationOnly = false) {
+    // Tours use the rail centre line and distant terrain. Their ground
+    // cover and street data are fetched separately for just one station.
+    const files = stationOnly ? ['centre', 'height'] : ['centre', 'height', 'use', 'corridor']
     const sources = await Promise.all(
-      ['centre', 'height', 'use', 'corridor'].map(async (name) => {
+      files.map(async (name) => {
         const res = await fetch('./terrain/' + name + '.bin')
         if (!res.ok) throw new Error('Missing terrain data')
         return res.arrayBuffer()
@@ -108,7 +120,10 @@ export class Alignment {
       return Math.abs(lateral) <= 30 ? p.y - 11 + lower : Math.max(raw, p.y + 10)
     }
     const clearance = edge[2] === 'bridge' ? clamp(p.y - raw, 8, 48) : 2.8
-    return mix(p.y - clearance, raw, smooth((Math.abs(lateral) - 22) / 180))
+    const ground = mix(p.y - clearance, raw, smooth((Math.abs(lateral) - 22) / 180))
+    const { i, d } = stationNear(m)
+    if (i < 4) return ground
+    return mix(this.plaza[i] - 0.09, ground, smooth((Math.max(d, Math.abs(lateral)) - 835) / 185))
   }
   // Roads and stream banks sit on the same two triangles per cell as the
   // visible terrain. Direct DEM samples can otherwise bury a road in a slope.

@@ -48,6 +48,7 @@ Open the URL printed by Vite. Search for `0803`, select **Ride**, cycle views wi
 | 修改手機、平板橫向介面與畫質 | [main.tsx](../src/main.tsx)、[landscape.css](../src/landscape.css)、[quality.ts](../src/scene/quality.ts) | `node --test tests/display.test.mjs`，再做[橫向觸控測試](testing.md) |
 | 修改加速、停站或列車交會 | [rail.ts](../src/rail.ts)、[driving.ts](../src/driving.ts)、[layout.ts](../src/layout.ts) | `node --test tests/rail.test.mjs tests/driving.test.mjs tests/traffic.test.mjs` |
 | 改車廂、座位、門位 | [seating.ts](../src/seating.ts)、[train.ts](../src/scene/train.ts)、[cabin.ts](../src/scene/cabin.ts)、[stations.ts](../src/scene/stations.ts) | `node --test tests/seating.test.mjs`，再看雙向月台 |
+| 改站房、站前街道、轉乘站或地標 | [車站開發指南](stations.md)、[場景](../src/scene/district/)、[視角](../src/stationViews.ts)、[Blender 腳本](../tools/landmarks.py) | `node --test tests/districts.test.mjs`，再進入站外導覽檢查 |
 | 新增鏡頭或調整光照 | [Ride.tsx](../src/Ride.tsx)、[world.ts](../src/scene/world.ts)、[solar.ts](../src/solar.ts) | 日夜、隧道、視角切換和效能 |
 | 修改音效 | [audio.ts](../src/audio.ts)、[rail.js](../public/audio/rail.js) | `node --test tests/audio.test.mjs` 和實際播放 |
 | 適應高鐵網站的資料格式變更 | [feeds.mjs](../server/feeds.mjs)、[timetable.mjs](../server/timetable.mjs) | `node --test tests/feeds.test.mjs` 和本機端點 |
@@ -61,6 +62,7 @@ Make a feature branch from `main`. Keep both languages in sync and add a regress
 ## 延伸閱讀 · Next steps
 
 - [程式架構與模擬規則 · Architecture](architecture.md) 說明時間、單位、渲染和音效。
+- [車站與地標 · Stations](stations.md) 提供 12 站對照表、材質、模型、座標與 Blender 背景匯出流程。
 - [資料規格與重建 · Data](data.md) 列出 API、班表和地圖檔案格式。
 - [測試與除錯 · Testing](testing.md) 提供固定重播情境與故障排查。
 - [發布與回復 · Deployment](deployment.md) 說明如何更新 GitHub Pages，以及如何自行架設 Node 版。

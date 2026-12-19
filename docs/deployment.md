@@ -51,7 +51,7 @@ git -C scratch/pages-checkout -c core.autocrlf=false add --all
 git -C scratch/pages-checkout diff --cached --stat
 ```
 
-檢查 `index.html`、`.nojekyll`、`assets/`、`audio/`、`surfaces/` 和 `terrain/`。舊雜湊檔名被新檔案取代屬正常現象。若沒有差異，無須發布。將下方的 `SOURCE_SHA` 換成第 1 步記錄的來源版本後提交。
+檢查 `index.html`、`.nojekyll`、`assets/`、`audio/`、`surfaces/`、`models/` 和 `terrain/`，其中包含 `terrain/districts/` 和 `terrain/cover/` 各 12 份。舊雜湊檔名被新檔案取代屬正常現象。若沒有差異，無須發布。將下方的 `SOURCE_SHA` 換成第 1 步記錄的來源版本後提交。
 
 ```sh
 git -C scratch/pages-checkout commit -m "Publish simulator from SOURCE_SHA"

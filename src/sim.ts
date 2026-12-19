@@ -1,5 +1,6 @@
 import { Driver, atStop } from './driving.ts'
-import { FrameMeter, type Preset } from './scene/quality.ts'
+import { FrameMeter, type Quality } from './scene/quality.ts'
+import { stationViews } from './stationViews.ts'
 import { isSeat, nearestSeat, platformDoor, seatSide, type Seat } from './seating.ts'
 import {
   chooseTrain,
@@ -21,7 +22,7 @@ import {
 export type Mode = 'map' | 'ride' | 'drive'
 export type CameraView = 'cab' | 'cabin' | 'window' | 'exterior' | 'trackside'
 export type Light = 'day' | 'sunset' | 'night' | 'auto'
-export type Quality = 'auto' | Preset
+export type { Quality }
 export type Overlay =
   | 'timetable'
   | 'station'
@@ -104,6 +105,7 @@ export class Simulator {
   byDoor = false
   overlay: Overlay = null
   station = 1
+  visit?: { i: number; spot: number; light: Exclude<Light, 'auto'>; zoom: number }
   drawer = false
   details = true
   following = false
@@ -254,6 +256,35 @@ export class Simulator {
   showStation(i: number) {
     this.station = i
     this.show('station')
+  }
+  explore(i: number, spot = 0) {
+    if (!stationViews[i]?.[spot]) return
+    if (this.mode !== 'map') {
+      this.useSim()
+      this.paused = true
+    }
+    this.station = i
+    this.visit = {
+      i,
+      spot,
+      light: this.visit?.light ?? (this.lighting === 'auto' ? 'day' : this.lighting),
+      zoom: 1,
+    }
+    this.mutedUI = false
+    this.viewReset++
+    this.show(null)
+  }
+  changeStation(i: number) {
+    const spot = this.visit?.spot ?? 0
+    const target = (i + stations.length) % stations.length
+    // Keep a common perspective across the line. A named landmark is local.
+    this.explore(target, spot === 1 || stationViews[target]?.[spot]?.street ? spot : 0)
+  }
+  leaveStation() {
+    this.visit = undefined
+    this.mutedUI = false
+    this.viewReset++
+    this.show(null)
   }
   locateStation() {
     this.mapStation = this.station

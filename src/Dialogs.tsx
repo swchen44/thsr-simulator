@@ -3,6 +3,7 @@ import {
   Accessibility,
   ArrowRight,
   ArrowUp,
+  Building2,
   ChevronRight,
   CircleCheck,
   Clock3,
@@ -215,6 +216,10 @@ function Station({ sim }: SimProps) {
         <span className="muted">
           {(current.m / 1000).toFixed(1)} km · {clockText(sim.time)}
         </span>
+        <button className="station-visit" onClick={() => sim.explore(sim.station)}>
+          <Building2 size={17} />
+          {tr('Station 3D', '站外 3D')}
+        </button>
         <button
           className="icon-button"
           aria-label={tr('Show station on map', '在地圖上顯示車站')}
@@ -424,6 +429,16 @@ function Guide({ sim }: SimProps) {
         {tr(
           'Select a train on the map or in the timetable. Ride follows the schedule automatically. Drive gives you the controls. Drag to look around. Pinch or use the wheel to zoom.',
           '點選地圖上的列車或從時刻表選取車次。搭乘模式將自動行駛，駕駛模式由你操控。拖曳環顧四周，使用雙指或滾輪縮放。',
+        )}
+      </p>
+      <h3>
+        <Building2 />
+        {tr('Station 3D', '站外 3D')}
+      </h3>
+      <p>
+        {tr(
+          'Choose a station to see the entrance, aerial view and two landmarks. Tap the person icon to look around at street level. Use Google Maps to compare locations. Visiting from a train pauses the trip. Return with the back arrow and tap Resume.',
+          '選擇車站後，可切換站前、鳥瞰和兩個地標。點人形圖示從行人高度環顧四周，點「Google 地圖」比對位置。從車上進入會暫停旅程，按左上角箭頭返回，再點「繼續行駛」。',
         )}
       </p>
       <h3>

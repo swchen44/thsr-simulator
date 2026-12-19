@@ -40,6 +40,10 @@ flowchart TD
 
 [quality.ts](../src/scene/quality.ts) 依裝置能力選擇起始畫質。觸控裝置的「自動」從「平衡」開始，持續慢幀時降為「效能優先」。偵測到軟體繪圖時直接從效能優先開始。觸控平衡與效能優先的繪圖緩衝區上限分別為 120 萬、56 萬像素，另有像素密度限制。精緻模式可手動選取。HTML 介面不隨 3D 解析度縮小。
 
+「省電」共用效能優先的細節和像素上限。`DrawBudget` 只限制 WebGL 繪圖，每秒最多約 30 幀，模擬時鐘、聲音和輸入仍依瀏覽器回呼運作。設定選單可即時切換幀率和細節。下次建立 WebGL 2 場景時會停用多重取樣並傳入 [`powerPreference: 'low-power'`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/getContext#powerpreference) 提示，由瀏覽器決定繪圖裝置。`?quality=eco` 只覆寫當次設定。
+
+暫停時等候分批建置的軌道與地形完成，之後停止重畫。檔案貼圖載入、站區模型抵達、切換車次或視角、調整畫質與視窗大小均可觸發更新。加入新非同步資產時要檢查 [World.draw](../src/scene/world.ts) 與 `World.tour` 兩處是否需要更新重畫條件。
+
 觸控裝置的平衡畫質及各裝置的效能優先模式會降低重複模型的複雜度。[train.ts](../src/scene/train.ts) 依相機視野與距離切換中間車廂模型，保留兩端車頭、車窗間距及滑門位置。接近與遠離時的門檻略有不同，以免模型反覆切換。[cabin.ts](../src/scene/cabin.ts) 減少座椅圓角和窗框的曲線分段，切換至精緻模式時重新建立完整模型。調整細節時要在 [kit.ts](../src/scene/kit.ts) 的幾何快取鍵納入分段數。
 
 列車進入隧道後，[world.ts](../src/scene/world.ts) 會略過濃霧遮蔽的遠方區塊。區塊仍在記憶體內，接近洞口時恢復繪製。修改霧的濃度時要一併核對可見距離和出入口。
@@ -72,7 +76,10 @@ flowchart TD
 ## 地圖、3D 與音訊 · Rendering and sound
 
 1. [Map.tsx](../src/Map.tsx) 透過 `servicePosition` 取得方向別軌跡與停靠站側線。[MapDetail.tsx](../src/MapDetail.tsx) 依縮放載入區域與近距離圖層。修改編碼時同步調整 [cartography.ts](../src/cartography.ts)。
-2. [Ride.tsx](../src/Ride.tsx) 進入行程後才載入 3D。[alignment.ts](../src/scene/alignment.ts) 將 TWD97 TM2 座標轉入場景，X 為東距減 250000，Y 為高度，Z 為 2650000 減北距，單位皆為公尺。`Alignment.frame` 從南下線移至雙軌中心，再由 `routeLane` 選股道。
+2. [Ride.tsx](../src/Ride.tsx) 的 `Scene` 在進入行程或開啟站外導覽後載入 3D。[alignment.ts](../src/scene/alignment.ts) 將 TWD97 TM2 座標轉入場景，X 為東距減 250000，Y 為高度，Z 為 2650000 減北距，單位皆為公尺。`Alignment.frame` 從南下線移至雙軌中心，再由 `routeLane` 選股道。
 3. [world.ts](../src/scene/world.ts) 依攝影機位置載入 200 公尺區塊。軌道與月台在 [infrastructure.ts](../src/scene/infrastructure.ts) 和 [stations.ts](../src/scene/stations.ts)，地形與街景在 [landscape.ts](../src/scene/landscape.ts) 和 [streets.ts](../src/scene/streets.ts)。`World.dispose()` 清除事件、觀察器、材質、幾何和渲染資源。新增渲染目標也要在切換品質與離開場景時釋放。
 4. [seating.ts](../src/seating.ts) 共用實體車號、行進方向、座位、車窗與月台門位。變更首尾車時同時檢查北上及南下的 `carIndex`、`cabinPlan` 和 `platformDoor`。
 5. [audio.ts](../src/audio.ts) 由 `audioFrame` 取速度、牽引、通過列車與隧道狀態。`soundCues` 比較相鄰狀態發出一次性事件。瀏覽器以 [AudioWorklet](../public/audio/processor.js) 執行 [RailSound](../public/audio/rail.js)，不支援時使用相同合成器的主執行緒回呼。新增音效時同時測試停車、暫停與跳時。
+6. [StationTour.tsx](../src/StationTour.tsx) 共用 `Scene`，以 `sim.visit` 暫存站別、景點、光線和縮放。返回列車後維持暫停，讓駕駛有時間準備。新竹至左營的行車場景會在車站前後 2.4 公里內載入最近一站的 [District](../src/scene/district/index.ts)。地上建物、地下車站與 Blender 模型的銜接見[站外導覽開發指南](stations.md)。
+
+站外模式的 `Alignment.load(true)` 只取共用線形和高度檔，街廓與地表另按站下載。若在導覽中使用全線沿途的 `land()` 或街道索引，必須先補載 `use.bin` 和 `corridor.bin`。返回列車會建立含完整資料的場景。

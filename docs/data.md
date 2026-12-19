@@ -63,6 +63,8 @@ npm run build:pages
 | 5. [map_detail.py](../tools/map_detail.py) | `detail.bin` 區域向量資料、`places.json` 地名及後續工具需要的水域快取 |
 | 6. [corridor.py](../tools/corridor.py) | `corridor.bin` 每 200 m 分區。前段為 Int32 區塊數及索引，後段為 Int16 特徵記錄 |
 | 7. [local_map.py](../tools/local_map.py) | `local.bin` 近距離地圖及 `loops.json` 停站側線，更新 PBF 時檢查引用的 OSM way ID |
+| 8. [districts.py](../tools/districts.py) | `districts/*.json` 各站的建物、街道、軌道、水域與廣場。更換 PBF 後請同步更新 `scratch/districts.jsonl` 快取 |
+| 9. [district_cover.py](../tools/district_cover.py) | `cover/*.bin` 每站 256 × 256 格土地覆蓋與植被指數。下載、快取、編碼與來源見[站區地表](stations.md) |
 
 路線 JSON 在 [src/data/](../src/data/)，網頁載入的二進位檔在 [public/terrain/](../public/terrain/)。更動格式時同步修改 [cartography.ts](../src/cartography.ts)、[alignment.ts](../src/scene/alignment.ts) 及其測試。用 `node --test tests/geography.test.mjs tests/cartography.test.mjs tests/traffic.test.mjs` 檢查兩個方向和全日交會。地圖重建會受上游版本影響，請在提交中記錄資料日期與差異。
 

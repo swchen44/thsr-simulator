@@ -3,6 +3,7 @@ import {
   Armchair,
   ArrowLeft,
   BellRing,
+  Building2,
   Camera,
   ChevronDown,
   ChevronUp,
@@ -28,12 +29,13 @@ import {
   TriangleAlert,
   Wind,
 } from 'lucide-react'
-import { clamp, clockText, sectionAt, speedLimit, stateAt, stations } from './rail.ts'
+import { clamp, clockText, nearestStation, sectionAt, speedLimit, stateAt, stations } from './rail.ts'
 import { NetworkMap } from './Map.tsx'
 import { notchText, type StopResult } from './driving.ts'
 import { AudioButton, DirectionTag, RouteName, type SimProps } from './Controls.tsx'
 import { Dial } from './Panels.tsx'
 import { rates, type CameraView, type Simulator } from './sim.ts'
+import { contextOptions } from './scene/quality.ts'
 import './ride.css'
 
 const cameras = [
@@ -119,9 +121,10 @@ function useKeys(sim: Simulator) {
   }, [sim])
 }
 
-function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: () => void }) {
+export function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: () => void }) {
   const node = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
+  const [stationID, setStationID] = useState(-1)
   const { tr } = sim
   useEffect(() => {
     let alive = true
@@ -135,7 +138,7 @@ function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: (
     async function mount() {
       try {
         const canvas = document.createElement('canvas')
-        const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })
+        const context = canvas.getContext('webgl2', contextOptions(sim.quality))
         if (!context) throw new Error('WebGL 2 unavailable')
         gl = context
         canvas.addEventListener('webglcontextlost', failed, { once: true })
@@ -143,7 +146,7 @@ function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: (
           import('./scene/world.ts'),
           import('./scene/alignment.ts'),
         ])
-        const alignment = await Alignment.load()
+        const alignment = await Alignment.load(!!sim.visit)
         if (!alive || !node.current) return
         scene = new World(
           node.current,
@@ -154,6 +157,9 @@ function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: (
           },
           context,
           failed,
+          (i) => {
+            if (alive) setStationID(i)
+          },
         )
       } catch (e) {
         failed(e)
@@ -169,12 +175,16 @@ function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: (
   return (
     <>
       <div className="journey-scene" ref={node} />
-      {loading && (
+      {(loading || (sim.visit && sim.visit.i !== stationID)) && (
         <div className="loading">
           <img src="./700t.webp" alt="" />
           <div>
             <TrainFront />
-            <strong>{tr('Boarding train ', '正在登上 ') + sim.selected.id}</strong>
+            <strong>
+              {sim.visit
+                ? tr('Loading station…', '正在載入車站…')
+                : tr('Boarding train ', '正在登上 ') + sim.selected.id}
+            </strong>
             <span className="loader" />
           </div>
         </div>
@@ -480,6 +490,16 @@ export function Journey({ sim }: SimProps) {
               onClick={() => toggleMap(sim)}
             >
               <MapIcon />
+            </button>
+          )}
+          {!fallback && (
+            <button
+              className="icon-button visit-nearest"
+              onClick={() => sim.explore(nearestStation(state.m))}
+              title={tr('Explore nearest station in 3D', '最近車站的站外導覽')}
+              aria-label={tr('Explore nearest station in 3D', '最近車站的站外導覽')}
+            >
+              <Building2 />
             </button>
           )}
           <AudioButton sim={sim} />

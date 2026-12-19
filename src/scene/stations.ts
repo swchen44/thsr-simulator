@@ -3,6 +3,7 @@ import type { TrackPoint } from './alignment.ts'
 import { platformWidth, platformsFor, stationInfo, trackCentres } from '../layout.ts'
 import { carCenter, cars, platformDoor } from '../seating.ts'
 import { Batch, label, type Materials } from './kit.ts'
+import { cladding } from './district/kit.ts'
 
 const steel = 0x9ca8ac,
   white = 0xe4e7e6,
@@ -161,6 +162,16 @@ function canopy(
     }
   }
   const n = underground ? 4 : 14
+  const panels = underground ? concrete : cladding(b.bank, true)
+  const glass = underground
+    ? whiteLight
+    : b.bank.pbr('platform-skylight', {
+        roughness: 0.19,
+        metalness: 0.46,
+        envMapIntensity: 1.22,
+        emissive: 0x213b43,
+        emissiveIntensity: 0.33,
+      })
   for (let j = 0; j < n; j++) {
     const x = width * ((2 * j) / n - 1),
       x2 = width * ((2 * (j + 1)) / n - 1)
@@ -172,10 +183,18 @@ function canopy(
       p.at(x2, z),
       q.at(x2, z),
       q.at(x, a),
-      skylight ? 0xb2d2d8 : underground ? 0xa7acac : 0xe6e7df,
-      skylight ? whiteLight : concrete,
-      [0, 0, 1, 2],
+      skylight ? 0x78939e : underground ? 0xa7acac : 0xe4e8e8,
+      skylight ? glass : panels,
+      [0, 0, underground ? 1 : 0.43, 2],
     )
+    if (!underground) {
+      if (j === 0 || j === n - 1) {
+        const u = j === 0 ? x : x2,
+          y = (j === 0 ? a : z) - 0.32
+        b.beam(p.at(u, y), q.at(u, y), 0.45, 0.93, 0xd8dcdd, metal)
+      }
+      if (skylight) b.beam(p.at(x, a + 0.08), p.at(x2, z + 0.08), 0.16, 0.18, white, metal)
+    }
     if (!detail) continue
     b.beam(p.at(x, a - 0.16), q.at(x, a - 0.16), 0.105, 0.31, steel, metal)
     b.beam(p.at(x, a - 0.12), p.at(x2, z - 0.12), 0.18, 0.38, white, metal)

@@ -1,0 +1,250 @@
+.station-visit {
+  color: #ff9b67;
+  min-height: 40px;
+  padding: 0 10px;
+  background: #ff7b3812;
+  border: 1px solid #ff915434;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.tour-panel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  border: 1px solid #ffffff28;
+  background: #0b1625e8;
+  box-shadow: 0 3px 18px #06111d38;
+  color: #edf3f7;
+  font-size: 14px;
+  font-weight: 550;
+  border-radius: 14px;
+  padding: 3px;
+  white-space: nowrap;
+}
+.tour-panel :is(button, a, label),
+.tour-error button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+  padding: 0 10px;
+}
+.tour-panel svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.9;
+}
+.tour-stop {
+  top: var(--gap);
+  left: var(--gap);
+}
+.tour-stop label {
+  position: relative;
+  gap: 10px;
+  min-width: 116px;
+}
+.tour-stop label svg {
+  width: 16px;
+  color: var(--sub);
+}
+.tour-stop select {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+}
+.tour-panel label:focus-within {
+  outline: 2px solid #ffa870;
+}
+.tour-stop strong {
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+.tour-index {
+  border-radius: 5px;
+  background: var(--accent);
+  padding: 4px 5px;
+  font:
+    680 12px/1 Mono,
+    monospace;
+  color: #101721;
+}
+.tour-back {
+  background: #ffffff12;
+  margin-right: 4px;
+}
+.tour-tools {
+  top: var(--gap);
+  right: var(--gap);
+}
+.tour-light svg {
+  color: #ffc076;
+}
+.tour-orbit {
+  right: var(--gap);
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+}
+.tour-spots {
+  left: 50%;
+  bottom: var(--gap);
+  transform: translateX(-50%);
+  gap: 3px;
+  padding: 5px;
+}
+.tour-spots button {
+  padding: 0 clamp(14px, 1.6vw, 28px);
+}
+@media (hover: hover) {
+  .tour-panel :is(button, label, a):hover {
+    background: #ffffff19;
+  }
+}
+.tour-spots button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #111925;
+  font-weight: 720;
+}
+.tour-credit,
+.tour-guide {
+  position: absolute;
+  bottom: var(--gap);
+  text-shadow: 0 1px 3px #050e19;
+  font-size: 11px;
+  color: white;
+}
+.station-tour .tour-guide {
+  left: var(--gap);
+  pointer-events: none;
+  font-size: 12px;
+}
+.tour-credit {
+  right: var(--gap);
+  background: #101923b8;
+  padding: 4px 6px;
+  border-radius: 5px;
+}
+.tour-credit a {
+  display: block;
+  text-align: right;
+  line-height: 1.7;
+  color: inherit;
+}
+.tour-error {
+  display: grid;
+  place-content: center;
+  gap: 18px;
+  text-align: center;
+  height: 100%;
+}
+@media (max-width: 1200px) {
+  .topbar {
+    gap: 8px;
+  }
+  .topbar nav {
+    gap: 6px;
+  }
+  .topbar nav button {
+    gap: 6px;
+  }
+  .topbar .brand b {
+    display: none;
+  }
+  .topbar .brand {
+    padding-inline-end: 4px;
+  }
+}
+@media (max-width: 1040px) {
+  .tour-spots .street-label {
+    display: none;
+  }
+  .station-tour .tour-guide {
+    display: none;
+  }
+  .tour-spots {
+    left: var(--gap);
+    transform: none;
+  }
+  .topbar nav button {
+    padding-inline: 4px;
+  }
+}
+@media (max-height: 520px), (max-width: 780px) {
+  .station-tour {
+    --gap: 7px;
+  }
+  .tour-panel {
+    font-size: 13px;
+    padding: 1px;
+    border-radius: 12px;
+  }
+  .tour-panel :is(button, a, label) {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+  .tour-spots {
+    gap: 1px;
+  }
+  .tour-spots button {
+    padding-inline: clamp(7px, 1.5vw, 12px);
+  }
+  .tour-stop strong {
+    font-size: 16px;
+  }
+  .tour-stop label {
+    min-width: 90px;
+  }
+  .tour-panel .tour-light span,
+  .station-tour .tour-guide {
+    display: none;
+  }
+  .tour-credit {
+    font-size: 9px;
+  }
+  .station-visit {
+    min-height: 36px;
+  }
+}
+@media (max-width: 850px) {
+  .topbar nav .view-district svg {
+    display: none;
+  }
+  .tour-spots {
+    max-width: calc(100% - 128px);
+  }
+  .tour-spots button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .tour-credit {
+    font-size: 9px;
+  }
+}
+@media (max-width: 695px) {
+  .topbar .brand span {
+    display: none;
+  }
+  .tour-index {
+    display: none;
+  }
+  .tour-spots {
+    max-width: calc(100% - 110px);
+  }
+  .tour-spots button {
+    white-space: normal;
+    line-height: 1.18;
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  .tour-credit {
+    text-align: right;
+    width: 98px;
+  }
+}

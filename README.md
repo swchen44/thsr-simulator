@@ -12,6 +12,22 @@ The browser edition uses a saved service day. **Now** syncs the Taipei clock whi
 
 ![0803 次列車在苗栗與台中之間 · Timetable replay showing 0803 between Miaoli and Taichung](screenshots/network.jpg)
 
+## 站外 3D · Explore all 12 stations
+
+從地圖按 **站外 3D**，或在車上點選大樓圖示，看看最近的車站。每站有站前、鳥瞰、兩個地標和行人視角，共 60 個視角。試試[從台北站前廣場仰望站房](https://swchen44.github.io/thsr-simulator/?station=taipei&spot=4&light=day&lang=zh)，或看看[新竹站旁的六家車站](https://swchen44.github.io/thsr-simulator/?station=hsinchu&spot=2&lang=zh)。按 **Google 地圖** 另開當地衛星圖比對。回到車上時，點「繼續行駛」接續原來的行程。
+
+Open **Station 3D** from the map or tap the building icon on the train. Drag to orbit, pinch or scroll to zoom, and use **←** and **→** to change stations. Choose the person icon to look around from street level. The sun button cycles through day, sunset and night. **R** resets the view and **F** hides the controls. Press **Esc** to return, then **Resume** to continue your trip.
+
+| [台北車站 · Taipei Main Station](https://swchen44.github.io/thsr-simulator/?station=taipei&light=day) | [高鐵新竹站 · Hsinchu](https://swchen44.github.io/thsr-simulator/?station=hsinchu&light=night) |
+| --- | --- |
+| ![紅瓦屋頂和站前廣場 · Taipei station plaza](screenshots/taipei.jpg) | ![新竹站玻璃帷幕夜景 · Hsinchu at night](screenshots/hsinchu.jpg) |
+| [苗栗客家圓樓 · Miaoli Hakka Round House](https://swchen44.github.io/thsr-simulator/?station=miaoli&spot=3&light=day) | [嘉義五分車 · Chiayi sugar railway](https://swchen44.github.io/thsr-simulator/?station=chiayi&spot=2&light=sunset) |
+| ![客家圓樓與水岸 · View of the round house and waterfront](screenshots/hakka.jpg) | ![黃昏的五分車月台 · Sugar railway at sunset](screenshots/sugar.jpg) |
+
+街廓依地圖重建，立面、樓高、植栽與燈光含估算。轉乘車站可從站外觀看。更多細節見[各站地標、參考來源與 Blender 建模流程](docs/stations.md)。
+
+The buildings are approximate reconstructions. Connecting railways appear as scenery. Google Maps opens separately. The simulator includes no Google imagery or 3D data.
+
 ## iPhone 與 iPad · Mobile play
 
 **請橫向遊玩。** 建議使用更新版 Safari，先選「自動」畫質。點選車次後選「搭乘」或「駕駛」。單指拖曳移動視角，雙指縮放。搭乘時點車廂座號換位，駕駛時點中間的段位切回惰行。行駛中轉直會暫停，轉回橫向後點「繼續行駛」。
@@ -20,12 +36,14 @@ The browser edition uses a saved service day. **Now** syncs the Taipei clock whi
 
 **Play in landscape on phones and tablets.** Drag to look around, pinch to zoom and tap the seat number to move. Rotating to portrait pauses your trip. Rotate back and tap **Resume**. In a moving 3D scene, **Settings → 3D quality** shows the active preset and FPS. Try **Performance** if needed.
 
+同時跑 ComfyUI 或想減少耗電時，可選「省電 · 30 FPS」。[以省電模式開啟新竹站](https://swchen44.github.io/thsr-simulator/?station=hsinchu&quality=eco&lang=zh) 只會影響這次遊玩。**Eco** limits 3D drawing to 30 FPS and uses reduced detail. WebGL can still use the GPU. Append `&quality=eco` to a replay or station link to try it without changing your saved preference.
+
 <details>
 <summary>橫向畫面預覽 · Landscape previews</summary>
 
-以下截圖取自線上版，使用瀏覽器模擬觸控視窗。實際幀率會隨裝置和場景而變化。
+以下截圖使用 GitHub Pages 版本和瀏覽器模擬的觸控視窗。實際幀率會隨裝置和場景而變化。
 
-These screenshots show the live site in emulated touch viewports. Performance varies by device and scene.
+These screenshots show the GitHub Pages build in emulated touch viewports. Performance varies by device and scene.
 
 **手機駕駛 · Phone controls · 852 × 393**
 
@@ -113,6 +131,7 @@ Open the [local simulator](http://127.0.0.1:4173/). For editing, use `npm run de
 
 - [開發環境與常見修改 · Setup and first changes](docs/README.md)
 - [程式架構、模擬時鐘與座標 · Architecture and simulation](docs/architecture.md)
+- [12 站與地標、Blender 建模 · Stations and landmarks](docs/stations.md)
 - [資料格式、API 與更新 · Data contracts and rebuilds](docs/data.md)
 - [測試與除錯 · Testing and troubleshooting](docs/testing.md)
 - [建置、發布與回復版本 · GitHub Pages deployment](docs/deployment.md)

@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { clamp, end, mix, sectionAt, smooth, tunnels, type TrainState } from '../rail.ts'
+import { clamp, end, mix, sectionAt, smooth, stations, tunnels, type TrainState } from '../rail.ts'
+import { stationViews } from '../stationViews.ts'
+import { District } from './district/index.ts'
 import type { Simulator } from '../sim.ts'
 import { Alignment } from './alignment.ts'
 import { nearbyTrains, stationNear } from '../layout.ts'
@@ -15,7 +17,16 @@ import { Finish } from './finish.ts'
 import { skyState } from '../solar.ts'
 import { Sky } from './sky.ts'
 import { PaneMirror, interiorLayer } from './glass.ts'
-import { coachDetailRange, initialQuality, pixelRatio, reducedGeometry, type Preset } from './quality.ts'
+import {
+  coachDetailRange,
+  contextOptions,
+  DrawBudget,
+  initialQuality,
+  pixelRatio,
+  reducedGeometry,
+  resolveQuality,
+  type Preset,
+} from './quality.ts'
 
 interface Tile {
   track: T.Group
@@ -23,6 +34,14 @@ interface Tile {
   scenery?: T.Group
 }
 const temp = new V()
+const nightLights = [
+  ['facade', 0.63],
+  ['tile-wall', 0.64],
+  ['office-glass', 0.74],
+  ['terminal-glazing', 0.77],
+  ['plaza-lights', 3.75],
+  ['concourse', 1.14],
+] as const
 
 export class World {
   sky: Sky
@@ -30,15 +49,17 @@ export class World {
   scene = new T.Scene()
   camera = new T.PerspectiveCamera(52, 1, 0.055, 18500)
   bank = new Materials()
-  models: TrainModels
-  consist: Train
-  cab: Cab
+  train?: { models: TrainModels; consist: Train; cab: Cab }
   cabin?: Cabin
   carriageLight = new T.PointLight(0xfff5d9, 0, 10, 1.65)
   traffic: Train[] = []
   alignment: Alignment
   sim: Simulator
   tiles = new Map<number, Tile>()
+  district = new District()
+  tourReady?: (i: number) => void
+  tourAt = -1
+  shadowKey = ''
   ridge?: T.Mesh
   ridgeAt = -10000
   day: T.Texture
@@ -56,13 +77,15 @@ export class World {
   clean: () => void
   elapsed = 0
   ready: (() => void) | null
-  firstFrames = 0
+  private firstFrames = 0
+  private skyDeadline = performance.now() + 3000
   finish?: Finish
   quality: Preset = 'balanced'
   automatic: Preset
   slowFrames = 0
+  private drawBudget = new DrawBudget()
   software = false
-  pausedAt = 0
+  private sceneryReady = false
   lastDraw = ''
   mirror?: T.CubeCamera
   pane?: PaneMirror
@@ -76,16 +99,17 @@ export class World {
     ready: () => void,
     context?: WebGL2RenderingContext,
     failed?: (error: unknown) => void,
+    tourReady?: (i: number) => void,
   ) {
     this.container = host
     this.sim = sim
     this.alignment = alignment
     this.ready = ready
+    this.tourReady = tourReady
     this.renderer = new T.WebGLRenderer({
       canvas: context?.canvas as HTMLCanvasElement | undefined,
       context,
-      antialias: true,
-      powerPreference: 'high-performance',
+      ...contextOptions(sim.quality),
       logarithmicDepthBuffer: true,
     })
     const gl = this.renderer.getContext()
@@ -117,6 +141,11 @@ export class World {
     sun.castShadow = true
     sun.shadow.mapSize.width = sun.shadow.mapSize.height = sim.touch || sim.small ? 1024 : 2048
     Object.assign(sun.shadow.camera, { left: -42, right: 42, bottom: -42, top: 42, near: 1, far: 245 })
+    if (sim.visit) {
+      this.renderer.shadowMap.autoUpdate = false
+      sun.shadow.camera.far = 1240
+    }
+    sun.shadow.camera.updateProjectionMatrix()
     sun.shadow.bias = -0.00016
     sun.shadow.normalBias = 0.031
     this.day = this.bank.file('day.webp')
@@ -124,10 +153,13 @@ export class World {
     this.day.mapping = this.sunset.mapping = T.EquirectangularReflectionMapping
     this.sky = new Sky(this.day, this.sunset)
     this.scene.add(this.sky.mesh)
-    this.models = new TrainModels(this.bank)
-    this.consist = new Train(this.models, sim.selected)
-    this.cab = new Cab(this.bank)
-    this.scene.add(this.consist.root, this.cab.root)
+    if (!sim.visit) {
+      const models = new TrainModels(this.bank)
+      const consist = new Train(models, sim.selected),
+        cab = new Cab(this.bank)
+      this.train = { models, consist, cab }
+      this.scene.add(consist.root, cab.root)
+    }
     host.addEventListener('pointerdown', this.down)
     host.addEventListener('pointermove', this.move)
     host.addEventListener('pointerup', this.up)
@@ -154,7 +186,7 @@ export class World {
       h = Math.max(1, this.container.clientHeight)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
-    this.quality = this.sim.quality === 'auto' ? this.automatic : this.sim.quality
+    this.quality = resolveQuality(this.sim.quality, this.automatic)
     this.renderer.shadowMap.enabled = this.quality !== 'low'
     this.renderer.setPixelRatio(
       pixelRatio(w, h, devicePixelRatio, this.quality, this.sim.touch, this.software),
@@ -187,6 +219,7 @@ export class World {
       }
     }
     this.lastDraw = ''
+    this.shadowKey = ''
   }
   down = (e: PointerEvent) => {
     if (this.pointers.size >= 2) return
@@ -218,6 +251,7 @@ export class World {
   }
   recenter = () => {
     this.pan = { yaw: 0, pitch: 0, zoom: 1 }
+    if (this.sim.visit) this.sim.visit.zoom = 1
   }
   private scenery(m: number, dir: number, portalDistance: number) {
     const { alignment: line, bank, scene, tiles } = this
@@ -237,6 +271,7 @@ export class World {
       }
     }
     const then = performance.now()
+    this.sceneryReady = true
     for (let j = 0; j <= radius * 2; j++) {
       const k = (j % 2 === 1 ? dir : -dir) * Math.ceil(j / 2)
       const start = near + chunkSize * k
@@ -255,7 +290,10 @@ export class World {
         scene.add(tile.scenery)
       }
       // Prioritize immediate surroundings, and spread distant tiles over frames.
-      if (j >= 2 && performance.now() - then > 6) break
+      if (j >= 2 && j < radius * 2 && performance.now() - then > 6) {
+        this.sceneryReady = false
+        break
+      }
     }
     // At full tunnel fog, less than 0.1% of the original colour survives
     // beyond 510 m. Keep tiles loaded for a smooth exit and cull only drawing.
@@ -270,8 +308,8 @@ export class World {
   private environment(m: number, dir: number, anchor: P, tunnel: number) {
     const { scene, sun, fill, bank, sim, alignment } = this
     const station = stationNear(m)
-    const covered = smooth((235 - station.d) / 40)
-    const sky = skyState(sim.lighting, sim.date, sim.time, m)
+    const covered = sim.visit ? 0 : smooth((235 - station.d) / 40)
+    const sky = skyState(sim.visit?.light ?? sim.lighting, sim.date, sim.time, m)
     const { night, golden, direction } = sky
     const daylight = 1 - night
     scene.environment = golden > 0.47 ? this.sunset : this.day
@@ -283,13 +321,16 @@ export class World {
     this.fog.density = mix(0.00084, 0.0052, tunnel)
     this.sky.update(scene, sky, this.fog.color, tunnel)
     sun.target.position.copy(anchor)
-    sun.position.set(direction.x, Math.max(0.035, direction.y), direction.z).setLength(118).add(anchor)
+    sun.position
+      .set(direction.x, Math.max(0.035, direction.y), direction.z)
+      .setLength(sim.visit ? 610 : 118)
+      .add(anchor)
     sun.intensity = (3.12 * daylight * smooth((direction.y + 0.013) / 0.12) + 0.1) * (1 - 0.99 * tunnel)
     sun.color.set(0xfff5e2).lerp(new T.Color(0xffaa5a), golden).lerp(new T.Color(0xb5ceff), night)
     const lightLevel = Math.max(night, tunnel)
     fill.intensity = mix(1.41 * daylight + 0.37, 0.54, tunnel) + covered * lightLevel * 1.36
     fill.color.set(0xe8f4ff).lerp(new T.Color(0x8ba4d5), night).lerp(new T.Color(0xe9e8e6), tunnel)
-    this.headlight.intensity = lightLevel * (680 - 450 * covered)
+    this.headlight.intensity = sim.visit ? 0 : lightLevel * (680 - 450 * covered)
     const front = sim.current.m + 154 * dir
     this.headlight.position.copy(alignment.track(front, sim.selected)).y += 2.23
     this.headlight.target.position.copy(alignment.track(front + dir * 34, sim.selected)).y += 0.12
@@ -322,15 +363,17 @@ export class World {
       led.emissiveIntensity =
         station.d < 700 && sim.current.v > 0.05 ? 1.3 + 1.25 * Math.sin(this.elapsed * 9) : 0.04
     const lamp = bank.items.get('window') as T.MeshStandardMaterial
-    lamp.emissiveIntensity = 0.15 + lightLevel * 7
-    for (const name of ['facade', 'tile-wall']) {
+    if (lamp) lamp.emissiveIntensity = 0.15 + lightLevel * 7
+    const spill = bank.items.get('plaza-spill')
+    if (spill) spill.opacity = night * 0.37 + golden * 0.1
+    for (const [name, intensity] of nightLights) {
       const blocks = bank.items.get(name) as T.MeshStandardMaterial
-      if (blocks) blocks.emissiveIntensity = night * 1.65
+      if (blocks) blocks.emissiveIntensity = (night + golden * 0.25) * intensity
     }
     this.renderer.toneMappingExposure = 1.04 + 0.17 * night * (1 - tunnel) + 0.11 * tunnel
     return lightLevel
   }
-  private passing(state: TrainState) {
+  private passing(state: TrainState, models: TrainModels) {
     const nearby = nearbyTrains(state, this.sim.active, this.sim.time)
     for (let i = 0; i < 2; i++) {
       const other = nearby[i]
@@ -341,14 +384,14 @@ export class World {
       }
       if (!train || train.dir !== other.service.dir) {
         if (train) releaseGeometry(train.root)
-        this.traffic[i] = train = new Train(this.models, other.service)
+        this.traffic[i] = train = new Train(models, other.service)
         this.scene.add(train.root)
       }
       train.root.visible = true
       train.update(this.alignment, other)
     }
   }
-  private reflect(m: number, at: P, inside: boolean) {
+  private reflect(m: number, at: P, inside: boolean, consist: Train) {
     if (!this.finish) return
     const stamp = performance.now()
     const key = this.sim.lighting + inside + Math.floor(this.sim.time / 300)
@@ -372,7 +415,7 @@ export class World {
     // Skip the train surfaces that sample this very cube during the main pass.
     this.mirror.position.copy(at)
     const passing = this.traffic.filter((train) => train.root.visible)
-    this.consist.root.visible = false
+    consist.root.visible = false
     for (const train of passing) train.root.visible = false
     const shadow = this.renderer.shadowMap
     const auto = shadow.autoUpdate
@@ -381,23 +424,139 @@ export class World {
       this.mirror.update(this.renderer, this.scene)
     } finally {
       shadow.autoUpdate = auto
-      this.consist.root.visible = true
+      consist.root.visible = true
       for (const train of passing) train.root.visible = true
     }
     this.mirrorLight = key
     this.mirrorAt = m
     this.mirrorTime = stamp
   }
+  private get waitingForSky() {
+    return !this.day.image && performance.now() < this.skyDeadline
+  }
+  private tour(visit: NonNullable<Simulator['visit']>) {
+    const { sim, camera, bank, scene, alignment: line, district } = this
+    const { i, spot, light } = visit
+    if (sim.viewReset !== this.reset) {
+      this.reset = sim.viewReset
+      this.pan = { yaw: 0, pitch: 0, zoom: 1 }
+    }
+    const reduced = reducedGeometry(this.quality, sim.touch)
+    const root = district.select(i, bank, line, scene, reduced, true)
+    if (district.error) throw district.error
+    if (!root) {
+      if (this.tourAt !== -1) {
+        this.tourAt = -1
+        this.tourReady?.(-1)
+      }
+      return
+    }
+    if (this.ready && this.waitingForSky) return
+    const m = stations[i].m
+    const changed = this.tourAt !== i
+    if (changed) {
+      this.shadowKey = ''
+      for (const tile of this.tiles.values()) releaseGeometry(tile.track)
+      this.tiles.clear()
+      if (this.ridge) releaseGeometry(this.ridge)
+      this.ridge = mountains(line, bank, m)
+      scene.add(this.ridge)
+      // The above-ground view uses the exact same rail geometry as the
+      // running line. No open trenches or portal geometry above a subway.
+      if (i >= 4) {
+        const center = Math.floor(m / chunkSize) * chunkSize
+        for (let start = center - 1200; start < center + 1400; start += chunkSize) {
+          if (start > end + 300) continue
+          const track = rails(line, bank, start, false)
+          scene.add(track)
+          this.tiles.set(start, { track, high: false })
+        }
+      }
+      this.tourAt = i
+    }
+    const { yaw, pitch, zoom } = this.pan
+    const versions = bank.loadedFiles
+    const key = [i, spot, light, yaw, pitch, zoom, visit.zoom, versions].join('/')
+    // A stationary view only needs a new draw when the camera, the light,
+    // the viewport or an asynchronously loaded texture changes.
+    if (!this.ready && !changed && key === this.lastDraw) return
+    this.lastDraw = key
+    const view = stationViews[i][spot]
+    const target = new V(...view.aim)
+    const offset = new V(...view.eye).sub(target)
+    // A static station needs one shadow pass per lighting or target change,
+    // even if the viewer keeps dragging or pinching the camera.
+    const nextShadow = [i, spot, light, versions].join('/')
+    if (this.shadowKey !== nextShadow) {
+      this.shadowKey = nextShadow
+      const radius = clamp(offset.length() * 0.92, 88, 433)
+      const shadow = this.sun.shadow.camera
+      Object.assign(shadow, { left: -radius, right: radius, bottom: -radius, top: radius })
+      shadow.updateProjectionMatrix()
+      this.renderer.shadowMap.needsUpdate = true
+    }
+    const ratio = clamp(visit.zoom * zoom, 0.28, 2.7)
+    if (view.street) {
+      // Pan in place on the pavement. Zoom with the lens so the viewer
+      // cannot slide through the terminal doors or into a passing lane.
+      camera.position.set(...view.eye)
+      camera.fov = clamp((55 + Math.max(0, 1.68 - camera.aspect) * 23) * ratio, 22, 83)
+    } else {
+      const polar = new T.Spherical().setFromVector3(offset)
+      polar.theta += yaw
+      polar.phi = clamp(polar.phi - pitch, 0.055, 2.12)
+      polar.radius *= ratio
+      camera.position.setFromSpherical(polar).add(target)
+      camera.position.y = Math.max(1.7, camera.position.y)
+      camera.fov = 47 + Math.max(0, 1.68 - camera.aspect) * 24
+    }
+    root.localToWorld(camera.position)
+    root.localToWorld(target)
+    camera.lookAt(target)
+    if (view.street) {
+      camera.rotation.reorder('YXZ')
+      camera.rotation.y += yaw
+      camera.rotation.x = clamp(camera.rotation.x + pitch, -1.48, 1.48)
+    }
+    const { clientWidth: w, clientHeight: h } = this.container
+    if (h <= 520 && view.aim[1] < 30 && w > 0 && h > 0) camera.setViewOffset(w, h, 0, h * 0.046, w, h)
+    else if (camera.view?.enabled) camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+    this.environment(m, 1, target, 0)
+    if (this.finish) this.finish.render(this.renderer, scene, camera, 0.92)
+    else this.renderer.render(scene, camera)
+    if (changed) this.tourReady?.(i)
+    if (this.ready) {
+      this.ready()
+      this.ready = null
+    }
+  }
   draw = (delta: number, step: number) => {
     const { sim, camera, alignment, scene } = this
-    if (!this.ready && sim.quality === 'auto' && this.automatic !== 'low' && !sim.paused && delta > 0) {
+    // Preserve natural cab vibration and warning-light timing at every rate.
+    if (step > 0) this.elapsed += delta
+    if (!this.drawBudget.due(performance.now(), sim.quality)) return
+    if (
+      !sim.visit &&
+      !this.ready &&
+      sim.quality === 'auto' &&
+      this.automatic !== 'low' &&
+      !sim.paused &&
+      delta > 0
+    ) {
       this.slowFrames = clamp(this.slowFrames + (delta > 0.047 ? 1 : -0.32), 0, 60)
       if (this.slowFrames > (sim.touch ? 24 : 52)) {
         this.automatic = this.automatic === 'high' ? 'balanced' : 'low'
         this.slowFrames = 0
       }
     }
-    if (this.quality !== (sim.quality === 'auto' ? this.automatic : sim.quality)) this.resize()
+    if (this.quality !== resolveQuality(sim.quality, this.automatic)) this.resize()
+    if (sim.visit) {
+      if (!this.train) this.tour(sim.visit)
+      return
+    }
+    const train = this.train
+    if (!train) return
     const drawId = [
       sim.selected.id,
       sim.viewReset,
@@ -408,6 +567,8 @@ export class World {
       sim.seat.row,
       sim.seat.letter,
       sim.time,
+      this.district.root?.id,
+      this.bank.loadedFiles,
       sim.driver?.m,
       sim.driver?.notch,
       sim.driver?.opening,
@@ -415,11 +576,10 @@ export class World {
       this.pan.pitch,
       this.pan.zoom,
     ].join('/')
-    if (!sim.paused || this.lastDraw !== drawId) this.pausedAt = 0
-    else if (!this.ready && ++this.pausedAt > 40 && this.pausedAt % 120 !== 0) return
+    // Finish incremental tile construction before suspending WebGL. Later
+    // district or texture arrivals invalidate the frame even while paused.
+    if (sim.paused && this.sceneryReady && !this.ready && this.lastDraw === drawId) return
     this.lastDraw = drawId
-    // Keep warning lights and cab vibration at a natural frequency even at 60×.
-    if (step > 0) this.elapsed += delta
     const state = sim.current
     const { service } = state,
       dir = service.dir
@@ -438,18 +598,30 @@ export class World {
     const portalDistance = underground ? Math.min(m - sect[0], sect[1] - m) : 0
     const tunnel = smooth(portalDistance / 25)
     const station = stationNear(m)
+    this.district.select(
+      !station.info.underground && station.d < 2400 ? station.i : -1,
+      this.bank,
+      alignment,
+      scene,
+      reducedGeometry(this.quality, sim.touch),
+    )
+    if (this.district.root) this.district.root.visible = tunnel < 1
     this.scenery(m, dir, portalDistance)
+    // A paused replay has a loading screen. Keep building tiles in short
+    // batches but do not draw a full scene behind it for each batch.
+    if (this.ready && sim.paused && (!this.sceneryReady || this.waitingForSky)) return
     if (station.d < 1200) refreshDepartures(this.bank, station.i, sim.time, sim.schedule)
-    if (this.consist.dir !== dir) {
-      releaseGeometry(this.consist.root)
-      this.consist = new Train(this.models, service)
-      scene.add(this.consist.root)
+    if (train.consist.dir !== dir) {
+      releaseGeometry(train.consist.root)
+      train.consist = new Train(train.models, service)
+      scene.add(train.consist.root)
     }
-    this.consist.update(alignment, state)
-    this.consist.root.visible = exterior
-    this.cab.root.visible = sim.camera === 'cab'
-    this.passing(state)
-    const base = this.consist.cars[car]
+    const { consist } = train
+    consist.update(alignment, state)
+    consist.root.visible = exterior
+    train.cab.root.visible = sim.camera === 'cab'
+    this.passing(state, train.models)
+    const base = consist.cars[car]
     const { yaw, pitch, zoom } = this.pan
     const pos = base.position
     const vib = clamp(state.v / 70, 0, 1)
@@ -541,9 +713,9 @@ export class World {
         cab ? point(0.1, 2.535 + shake, -6.25) : point(seat.x, (windowSeat ? 2.43 : 2.65) + shake, seat.z),
       )
       if (cab) {
-        this.cab.root.position.copy(point(0.1, 2.535, -6.25))
-        this.cab.root.quaternion.copy(base.quaternion)
-        this.cab.update(sim, state)
+        train.cab.root.position.copy(point(0.1, 2.535, -6.25))
+        train.cab.root.quaternion.copy(base.quaternion)
+        train.cab.update(sim, state)
       }
       camera.quaternion.copy(rotation)
       camera.rotateY(yaw + (cab ? 0 : seat.angle))
@@ -552,20 +724,22 @@ export class World {
     }
     camera.updateProjectionMatrix()
     const detailRange = coachDetailRange(this.quality, sim.touch, camera.fov)
-    if (exterior) this.consist.detail(camera.position, detailRange)
+    if (exterior) consist.detail(camera.position, detailRange)
     for (const train of this.traffic) if (train.root.visible) train.detail(camera.position, detailRange)
     const darkness = this.environment(m, dir, temp.copy(sideView ? camera.position : pos), tunnel)
     if (this.finish && sim.camera === 'window' && this.cabin) {
       this.pane ??= new PaneMirror(this.bank, this.scene)
       this.pane.render(this.renderer, scene, camera, this.cabin.root, seat.x, darkness)
     } else this.pane?.hide()
-    if (exterior && this.day.image && this.firstFrames >= 2)
-      this.reflect(sideView ? state.m : m, point(0, 3.07, -8.1), underground)
+    if (exterior && this.day.image && this.firstFrames >= 1)
+      this.reflect(sideView ? state.m : m, point(0, 3.07, -8.1), underground, consist)
     if (this.finish) this.finish.render(this.renderer, scene, camera, onboard ? 0.92 : 0.82)
     else this.renderer.render(scene, camera)
     if (this.ready || sim.paused || document.hidden) sim.rendering.reset(this.quality)
     else sim.rendering.record(performance.now(), this.quality)
-    if (this.ready && this.firstFrames++ > 2 && (this.day.image || this.firstFrames > 120)) {
+    // Exterior reflections use a second pass after the first shadow map.
+    const warmup = sim.paused ? (exterior && this.finish ? 2 : 1) : 4
+    if (this.ready && ++this.firstFrames >= warmup && !this.waitingForSky) {
       this.ready()
       this.ready = null
     }
@@ -583,6 +757,7 @@ export class World {
     host.removeEventListener('lostpointercapture', this.up)
     host.removeEventListener('wheel', this.wheel)
     host.removeEventListener('dblclick', this.recenter)
+    this.district.clear(this.bank)
     releaseGeometry(this.scene)
     this.sky.dispose()
     this.pane?.dispose()

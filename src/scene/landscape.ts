@@ -76,7 +76,7 @@ function buildingAtlas(bank: Materials) {
   })
 }
 
-function foliage(bank: Materials) {
+export function foliage(bank: Materials) {
   const existing = bank.items.get('leaves')
   if (existing) return existing
   const map = bank.file('trees.webp')
@@ -107,7 +107,7 @@ function foliage(bank: Materials) {
   }
   return leaves
 }
-function tree(b: Batch, p: P, size: number, r: () => number, mat: T.Material, close = false) {
+export function tree(b: Batch, p: P, size: number, r: () => number, mat: T.Material, close = false) {
   const index = Math.floor(r() * 4)
   const u = (index % 2) * 0.5,
     v = Math.floor(index / 2) * 0.5
@@ -140,7 +140,7 @@ function tree(b: Batch, p: P, size: number, r: () => number, mat: T.Material, cl
 }
 const tints = [0xfffee8, 0xdadbd9, 0xfffcf8, 0xd8c5ae, 0xe9eae6, 0xd2d3d3, 0xecbea4, 0xbec7cb]
 const roofs = [0x969799, 0x78959d, 0x457895, 0x9c5442, 0x6f7474, 0x8493a2, 0x80796b]
-function litFacade(bank: Materials) {
+export function litFacade(bank: Materials) {
   const lights = bank.canvas('balconies', 640, 640, (g) => {
     const r = random(780)
     g.fillStyle = '#000'
@@ -427,6 +427,7 @@ export function landscape(track: Alignment, bank: Materials, start: number) {
           b.quad(left, other, c, right, tint, mat, [0.6, 0, 2, 2])
         }
       } else b.quad(a, other, c, e, tint, mat, [0, 0, 2, 2])
+      if (!station.info.underground && station.d < 800 && d < 800) continue
       if (d < 36 || d > 1170 || (station.d < 420 && d < 65)) continue
       const detailed = d < 260
       if (zone === 6) {
@@ -514,7 +515,7 @@ export function landscape(track: Alignment, bank: Materials, start: number) {
         tree(b, p, (zone === 2 ? 8 : 4) + r() * 12, r, leaf, Math.abs(x) < 75)
       }
     }
-    if (station.d > 320 && !inTunnel) {
+    if (station.d > 800 && !inTunnel) {
       for (const s of [-1, 1])
         for (let j = 0; j < 6; j++) {
           const x = s * (Math.max(14, station.width + 6) + r() * 19),

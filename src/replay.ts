@@ -1,10 +1,35 @@
 import { isSeat, type Letter } from './seating.ts'
 import type { Simulator } from './sim.ts'
+import { stations } from './rail.ts'
+import { stationSlug } from './stationViews.ts'
 
 // A local replay link selects a train from the included day. It starts paused
 // so scene loading and browser audio permission cannot cost the first seconds.
 export function openReplay(sim: Simulator, query: string) {
   const args = new URLSearchParams(query)
+  // Query overrides apply only to this visit. Keep saved preferences intact.
+  const quality = args.get('quality')
+  if (
+    quality === 'low' ||
+    quality === 'balanced' ||
+    quality === 'high' ||
+    quality === 'auto' ||
+    quality === 'eco'
+  )
+    sim.quality = quality
+  const station = args.get('station')?.toLowerCase()
+  if (station) {
+    const i = stations.findIndex((s, index) => station === s.zh || station === stationSlug(index))
+    if (i < 0) return false
+    const lang = args.get('lang')
+    if (lang === 'zh' || lang === 'en') sim.zh = lang === 'zh'
+    sim.explore(i)
+    const spot = Number(args.get('spot'))
+    if (spot) sim.explore(i, spot)
+    const light = args.get('light')
+    if (sim.visit && (light === 'day' || light === 'night' || light === 'sunset')) sim.visit.light = light
+    return true
+  }
   const train = sim.schedule.find((service) => service.id === args.get('train'))
   if (!train) return false
   sim.open(train, true)

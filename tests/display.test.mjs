@@ -2,13 +2,25 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Simulator } from '../src/sim.ts'
 import { openReplay } from '../src/replay.ts'
-import { FrameMeter, initialQuality, pixelRatio } from '../src/scene/quality.ts'
+import {
+  contextOptions,
+  DrawBudget,
+  FrameMeter,
+  initialQuality,
+  pixelRatio,
+  resolveQuality,
+} from '../src/scene/quality.ts'
 
 function screen(t, { touch, portrait, compact }) {
   const callbacks = new Map()
   const media = new Map()
+  const settings = new Map()
   let nextID = 1
   const browser = {
+    localStorage: {
+      getItem: (key) => settings.get(key) ?? null,
+      setItem: (key, value) => settings.set(key, value),
+    },
     matchMedia(query) {
       const type = query.includes('pointer') ? 'touch' : query.includes('portrait') ? 'portrait' : 'compact'
       if (!media.has(type)) {
@@ -43,6 +55,7 @@ function screen(t, { touch, portrait, compact }) {
     })
   }
   return {
+    settings,
     set: (type, value) => media.get(type).change(value),
     active: () => callbacks.size,
     frame(now) {
@@ -137,6 +150,27 @@ test('a narrow desktop without a touch pointer stays playable in portrait', (t) 
   display.disposed()
 })
 
+test('an Eco link works for the map, train or station without replacing the saved quality', (t) => {
+  const { settings } = screen(t, { touch: true, portrait: false, compact: true })
+  settings.set('thsr.quality', 'high')
+  for (const query of [
+    '?quality=eco',
+    '?quality=eco&train=0803&mode=drive',
+    '?quality=eco&station=hsinchu',
+  ]) {
+    const sim = new Simulator(true)
+    assert.equal(sim.quality, 'high')
+    openReplay(sim, query)
+    assert.equal(sim.quality, 'eco')
+    assert.equal(settings.get('thsr.quality'), 'high')
+  }
+  const sim = new Simulator(true)
+  openReplay(sim, '?quality=unsupported&station=miaoli')
+  assert.equal(sim.quality, 'high')
+  sim.setQuality('eco')
+  assert.equal(settings.get('thsr.quality'), 'eco')
+})
+
 test('touch screens start balanced and cap 3D pixels separately from desktop and manual High', () => {
   assert.equal(initialQuality(false, true, false), 'balanced')
   assert.equal(initialQuality(false, true, true), 'balanced')
@@ -174,4 +208,18 @@ test('frame rate measures actual elapsed time and discards the previous preset o
   assert.equal(meter.fps, 60)
   meter.reset()
   assert.equal(meter.preset, undefined)
+})
+test('Eco caps 3D draws independently of display refresh and does not catch up after suspension', () => {
+  const budget = new DrawBudget()
+  for (const hz of [60, 90, 120, 144]) {
+    let frames = 0
+    for (let i = 0; i < 10 * hz; i++) frames += Number(budget.due((i * 1000) / hz, 'eco'))
+    assert.equal(frames, 300)
+    assert.ok(budget.due(120000, 'eco'))
+    assert.ok(!budget.due(120008, 'eco'))
+    assert.ok(budget.due(120009, 'auto'))
+  }
+  assert.equal(contextOptions('eco').powerPreference, 'low-power')
+  assert.equal(resolveQuality('eco', 'high'), 'low')
+  assert.equal(resolveQuality('auto', 'balanced'), 'balanced')
 })

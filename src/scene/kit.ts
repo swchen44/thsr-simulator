@@ -52,6 +52,8 @@ export function label(
 export class Materials {
   items = new Map<string, T.Material>()
   maps = new Map<string, T.Texture>()
+  // Asynchronous file loads can change a scene after its camera has stopped.
+  loadedFiles = 0
   solids = new Map<string, T.BufferGeometry>()
   loader = new T.TextureLoader()
   plain = this.pbr('base', { roughness: 0.76 })
@@ -78,7 +80,9 @@ export class Materials {
   matte = this.lambert('matte', {})
   file(name: string, color = true) {
     if (!this.maps.has(name)) {
-      const map = this.loader.load('./surfaces/' + name)
+      const map = this.loader.load('./surfaces/' + name, () => {
+        this.loadedFiles++
+      })
       if (color) map.colorSpace = T.SRGBColorSpace
       map.wrapS = map.wrapT = T.RepeatWrapping
       map.anisotropy = 8
@@ -147,6 +151,43 @@ export class Batch {
     if (!this.bins.has(material))
       this.bins.set(material, { pos: [], uv: [], colors: [], indices: [], smooth: [] })
     return this.bins.get(material)!
+  }
+  // Planar UVs keep the paving aligned across triangulated OSM polygons.
+  triangle(a: P, b: P, c: P, ink: Ink, mat: T.Material, tile = 1) {
+    const data = this.data(mat),
+      first = data.pos.length / 3
+    const { r, g, b: blue } = rgb(ink)
+    for (const v of [a, b, c]) {
+      data.pos.push(v.x - this.origin.x, v.y - this.origin.y, v.z - this.origin.z)
+      data.colors.push(r, g, blue)
+      data.uv.push(v.x / tile, -v.z / tile)
+    }
+    data.indices.push(first, first + 1, first + 2)
+  }
+  // One shared soft ground contact for small objects, including on devices
+  // without a dynamic shadow map. Width and depth include the falloff.
+  contact(center: P, w: number, d: number, yaw = 0) {
+    const key = 'ground-contact'
+    const map = this.bank.canvas(key, 64, 64, (g) => {
+      const fade = g.createRadialGradient(32, 32, 1, 32, 32, 31)
+      fade.addColorStop(0, '#131419eb')
+      fade.addColorStop(0.45, '#15161bc0')
+      fade.addColorStop(1, '#15161b00')
+      g.fillStyle = fade
+      g.fillRect(0, 0, 64, 64)
+    })
+    const mat = this.bank.flat(key, {
+      map,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.64,
+      forceSinglePass: true,
+    })
+    const x = Math.cos(yaw),
+      z = Math.sin(yaw)
+    const at = (a: number, b: number) =>
+      new V(center.x + a * w * x + b * d * z, center.y + 0.028, center.z - a * w * z + b * d * x)
+    this.quad(at(-0.5, 0.5), at(0.5, 0.5), at(0.5, -0.5), at(-0.5, -0.5), white, mat)
   }
   quad(
     a: P,

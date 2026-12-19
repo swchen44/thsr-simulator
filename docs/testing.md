@@ -27,7 +27,8 @@ node --test --test-name-pattern="door" tests/driving.test.mjs
 | [rail](../tests/rail.test.mjs)、[traffic](../tests/traffic.test.mjs) | 營運日、班表、各站時刻、速度、全日越行淨空與通過音效 |
 | [driving](../tests/driving.test.mjs) | 車門連鎖、過站復原、緊急煞車、坡度與雙向快慢車全程駕駛 |
 | [sim](../tests/sim.test.mjs) | 重播網址、模式切換、跨日、公告時效、靜態版不呼叫 API |
-| [display](../tests/display.test.mjs) | 直向提示、旋轉暫停、駕駛狀態保留、畫質選擇、解析度上限和 FPS 取樣 |
+| [display](../tests/display.test.mjs) | 直向提示、旋轉暫停、駕駛狀態保留、畫質選擇、解析度上限、FPS 取樣及省電模式 |
+| [districts](../tests/districts.test.mjs) | 站區資料、模型幾何、60 個鏡位、雙向軌道淨空、快速切站與旅程保留 |
 | [geometry](../tests/geometry.test.mjs) | 車廂遠近切換、雙向滑門位置、座椅幾何快取和繪圖量 |
 | [feeds](../tests/feeds.test.mjs) | 12 站班表重組、異常資料、預估方向、快取與重試 |
 | [cartography](../tests/cartography.test.mjs)、[geography](../tests/geography.test.mjs) | 車站側線、地圖圖層、隧道銜接、站台與地景檔案邊界 |
@@ -50,6 +51,13 @@ npm run preview:pages -- --host 127.0.0.1 --port 4183 --strictPort
 | [0803 進站](http://127.0.0.1:4183/?train=0803&at=07:10:15&mode=drive&light=day) | 駕駛室從隧道內開始。保持輔助開啟和初始煞車段位，可加快至 10×。檢查苗栗停車成績及開門，再按 **D** 關門。上鎖後按 **W** 起步。 |
 | [台中發車](http://127.0.0.1:4183/?train=0803&at=07:31:51&mode=ride&view=trackside&seat=4-8A&light=sunset) | 確認月台視角對準第 4 車，開啟聲音，關門時提示一次。07:32 發車。 |
 | [0108 商務車](http://127.0.0.1:4183/?train=0108&at=08:14&mode=ride&view=cabin&seat=6-8A&light=auto) | 第 6 車 8A。按 **C** 切到座位視角，再按 **E** 選另一側座位，確認窗景方向改變。 |
+
+### 站外與省電模式 · Station and Eco checks
+
+1. 從[台北站前](http://127.0.0.1:4183/?station=taipei&light=day&lang=zh)切到京站，開啟 Google 地圖確認中心跟著改變。用 **←**、**→** 和下拉選單換站，接著從站前切到鳥瞰，按 **R** 重設，再切換日夜。切到[左營行人視角](http://127.0.0.1:4183/?station=zuoying&spot=4&light=day)，站名應完整顯示在樓梯上方，拖曳後鏡頭仍停在原地。
+2. 開啟[苗栗客家圓樓](http://127.0.0.1:4183/?station=miaoli&spot=3&light=sunset&lang=en)，檢查圓樓、水岸與橋。模擬慢速網路，連續點選新竹、苗栗及台中，最終畫面應只有台中。阻擋一站的 JSON 再重試，確認取消阻擋後可恢復。
+3. 在 0803 進站重播按大樓圖示，應開啟苗栗。切換其他站再返回，核對時間仍為 07:10:15，段位不變，直到手動繼續。等背景資料載入結束，確認靜止時不再繪製，拖曳或縮放後立即更新。
+4. 在設定選擇精緻，再用[這個連結](http://127.0.0.1:4183/?train=0803&at=07:00:19&mode=ride&view=exterior&quality=eco)進入新竹。確認 `terrain/districts/hsinchu.json`、`terrain/cover/hsinchu.bin`、`models/hsinchu.glb` 均成功載入。繼續後檢查省電模式繪圖上限約 30 FPS，移除 `quality` 參數重新載入後仍為精緻。
 
 ### 撰寫重播網址 · Replay parameters
 

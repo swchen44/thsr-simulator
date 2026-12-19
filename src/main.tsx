@@ -9,9 +9,11 @@ import { Traffic, TrainCard } from './Panels.tsx'
 import { Header, TimeControls } from './Controls.tsx'
 import { Dialogs } from './Dialogs.tsx'
 import { Journey } from './Ride.tsx'
+import { StationTour } from './StationTour.tsx'
 import './styles.css'
 import './responsive.css'
 import './landscape.css'
+import './tour.css'
 
 const sim = new Simulator(import.meta.env.MODE === 'pages')
 openReplay(sim, location.search)
@@ -57,6 +59,20 @@ function App() {
       if (e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement).matches('input,textarea,select'))
         return
       const k = e.key.toLowerCase()
+      if (sim.visit) {
+        if (k === 'escape') {
+          if (sim.mutedUI) {
+            sim.mutedUI = false
+            sim.emit()
+          } else sim.leaveStation()
+        } else if (k === 'f') {
+          sim.mutedUI = !sim.mutedUI
+          sim.emit()
+        } else if (k === 'r') sim.explore(sim.visit.i, sim.visit.spot)
+        else if (k === 'arrowright' || k === 'arrowleft')
+          sim.changeStation(sim.visit.i + (k === 'arrowright' ? 1 : -1))
+        return
+      }
       if (sim.overlay) {
         if (k === 'escape') {
           e.preventDefault()
@@ -107,7 +123,9 @@ function App() {
         (sim.small && sim.details ? ' show-sheet' : '')
       }
     >
-      {sim.mode === 'map' ? (
+      {sim.visit ? (
+        <StationTour sim={sim} />
+      ) : sim.mode === 'map' ? (
         <>
           <Header sim={sim} />
           <main className="network">

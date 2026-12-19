@@ -1,4 +1,30 @@
 export type Preset = 'high' | 'balanced' | 'low'
+export type Quality = 'auto' | 'eco' | Preset
+
+export function resolveQuality(choice: Quality, automatic: Preset): Preset {
+  return choice === 'auto' ? automatic : choice === 'eco' ? 'low' : choice
+}
+
+export function contextOptions(choice: Quality): WebGLContextAttributes {
+  return { antialias: choice !== 'eco', powerPreference: choice === 'eco' ? 'low-power' : 'high-performance' }
+}
+
+// Throttle only WebGL work. Input, sound and the simulation clock continue
+// to advance on browser ticks. Drop any backlog after a long frame.
+export class DrawBudget {
+  private next = 0
+
+  due(now: number, choice: Quality) {
+    if (choice !== 'eco') {
+      this.next = 0
+      return true
+    }
+    if (now + 0.5 < this.next) return false
+    const step = 1000 / 30
+    this.next = (!this.next || now - this.next > step ? now : this.next) + step
+    return true
+  }
+}
 
 export function initialQuality(software: boolean, touch: boolean, compact: boolean): Preset {
   if (software) return 'low'

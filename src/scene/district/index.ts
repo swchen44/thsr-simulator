@@ -1,0 +1,130 @@
+import * as T from 'three'
+import { stations } from '../../rail.ts'
+import { stationSlug } from '../../stationViews.ts'
+import type { Alignment } from '../alignment.ts'
+import { type Materials, releaseGeometry } from '../kit.ts'
+import { streetscape, type Blocks } from './city.ts'
+import { Site } from './kit.ts'
+import { nangang, taipei, banqiao, taoyuan } from './north.ts'
+import { hsinchu, miaoli, taichung, changhua } from './central.ts'
+import { yunlin, chiayi, tainan, zuoying } from './south.ts'
+
+const architecture = [
+  nangang,
+  taipei,
+  banqiao,
+  taoyuan,
+  hsinchu,
+  miaoli,
+  taichung,
+  changhua,
+  yunlin,
+  chiayi,
+  tainan,
+  zuoying,
+]
+export const models = new Set(['taipei', 'hsinchu', 'miaoli', 'tainan'])
+
+export function buildDistrict(
+  bank: Materials,
+  i: number,
+  blocks: Blocks,
+  cover: Uint8Array,
+  reduced: boolean,
+  overview = false,
+) {
+  const site = new Site(bank, i, overview && !reduced)
+  streetscape(site, blocks, cover, reduced, overview)
+  architecture[i](site)
+  return site.done()
+}
+
+async function request(path: string, signal: AbortSignal) {
+  const r = await fetch(path, { signal })
+  if (!r.ok) throw new Error(path + ' HTTP ' + r.status)
+  return r
+}
+
+// Keep the compact street data in the HTTP cache, and only the nearest
+// district's geometry and sign atlas in graphics memory.
+export class District {
+  id = -1
+  pending?: AbortController
+  root?: T.Group
+  extra = new Set<T.Material>()
+  error?: unknown
+  clear(bank: Materials) {
+    this.pending?.abort()
+    this.pending = undefined
+    if (this.root) releaseGeometry(this.root)
+    this.root = undefined
+    for (const mat of this.extra) mat.dispose()
+    this.extra.clear()
+    for (const key of ['station-atlas-' + this.id, 'land-cover-' + this.id]) {
+      bank.items.get(key)?.dispose()
+      bank.items.delete(key)
+      bank.maps.get(key)?.dispose()
+      bank.maps.delete(key)
+    }
+    this.id = -1
+    this.error = undefined
+  }
+  select(i: number, bank: Materials, line: Alignment, scene: T.Scene, reduced: boolean, overview = false) {
+    if (i === this.id) return this.root
+    this.clear(bank)
+    if (i < 0) return
+    this.id = i
+    const task = new AbortController()
+    this.pending = task
+    const slug = stationSlug(i)
+    const json = request('./terrain/districts/' + slug + '.json', task.signal).then(
+      (r) => r.json() as Promise<Blocks>,
+    )
+    const cover = request('./terrain/cover/' + slug + '.bin', task.signal).then((r) => r.arrayBuffer())
+    const model = models.has(slug)
+      ? request('./models/' + slug + '.glb', task.signal).then((r) => r.arrayBuffer())
+      : null
+    Promise.all([json, cover, model])
+      .then(async ([blocks, land, buffer]) => {
+        if (task.signal.aborted) return
+        const asset = buffer ? await this.readModel(buffer) : undefined
+        if (task.signal.aborted) {
+          if (asset) this.discard(asset)
+          return
+        }
+        const f = line.frame(stations[i].m)
+        const root = buildDistrict(bank, i, blocks, new Uint8Array(land), reduced, overview)
+        if (asset) {
+          asset.traverse((o) => {
+            if (o instanceof T.Mesh) {
+              o.castShadow = o.receiveShadow = true
+              this.extra.add(o.material)
+            }
+          })
+          root.add(asset)
+        }
+        root.rotation.y = f.yaw
+        root.position.copy(f.position)
+        root.position.y = line.plaza[i]
+        this.root = root
+        scene.add(root)
+        this.pending = undefined
+      })
+      .catch((e: unknown) => {
+        if (task.signal.aborted) return
+        console.warn('Could not load station scenery', slug, e)
+        this.error = e
+        this.pending = undefined
+      })
+  }
+  private async readModel(buffer: ArrayBuffer) {
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
+    return (await new GLTFLoader().parseAsync(buffer, '')).scene
+  }
+  private discard(asset: T.Group) {
+    asset.traverse((o) => {
+      if (o instanceof T.Mesh) o.material.dispose()
+    })
+    releaseGeometry(asset)
+  }
+}

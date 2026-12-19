@@ -44,17 +44,27 @@ python tools/relief.py
 python tools/map_detail.py
 python tools/corridor.py
 python tools/local_map.py
+python tools/districts.py
+python tools/district_cover.py
 npm test
 npm run build
 ```
 
 The derived databases are in [src/data/](src/data/) and [public/terrain/](public/terrain/). OpenStreetMap-derived track, platform, street, place, land use and building data are available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The adaptations and their generation steps are included here. [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) provide the relief and height grid. See [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
+## Station districts
+
+The [station guide](docs/stations.md) describes the local coordinate frame, transfer stations, architectural references and rebuild process. The [12 district files](public/terrain/districts/) include 4,617 general building footprints, 4,691 road and footpath segments, 110 connecting railway sections and 1,165 area polygons from the December 2026 [Geofabrik Taiwan extract](https://download.geofabrik.de/asia/taiwan.html). © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The builder filters underground features and duplicate solids, clips and simplifies geometry, estimates missing dimensions and quantizes coordinates.
+
+The [cover grids](public/terrain/cover/) are separate from the OpenStreetMap data. The lower four bits of each cell preserve a class from **10m Annual Land Use Land Cover (9-class)** by [Impact Observatory, Microsoft and Esri](https://www.impactobservatory.com/maps-for-good/), accessed 2026-12-19 via the [AWS Open Data Registry](https://registry.opendata.aws/io-lulc/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The builder crops and rotates windows of the 2025 51Q and 51R tiles and samples the nearest class. Ground colours and textures are chosen by the renderer.
+
+**Contains modified Copernicus Sentinel data 2025**. The upper four bits store a vegetation index computed from two [Sentinel-2 Level-2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) dates per station. See the [Sentinel data notice](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice). The dates, calculations and quantization are in [district_cover.py](tools/district_cover.py). External [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) let players compare the location. The project distributes no Google imagery or meshes.
+
 ## Art and audio
 
 The [solar model](src/solar.ts) implements the [NOAA solar position equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) for the train's coordinates, service date and local time. Sunrise and twilight are approximate. Day and evening panoramas blend in the sky shader as the direction and colour of sunlight change.
 
-The 700T exterior and interiors, stations, rails, viaducts and tunnel meshes are generated in [src/scene/](src/scene/). [Poly Haven](https://polyhaven.com/) supplied CC0 skies, tile, concrete, grass and asphalt maps. Image generation was used for the [train preview](public/700t.webp), [tree atlas](public/surfaces/trees.webp) and [building facade](public/surfaces/facade.webp). They are separate from the live scene geometry.
+The 700T exterior and interiors, station districts, rails, viaducts and tunnel meshes are generated in [src/scene/](src/scene/). The [Blender generator](tools/landmarks.py) builds four [GLB assets](public/models/). [Poly Haven](https://polyhaven.com/) supplied CC0 skies, tile, concrete, grass and asphalt maps. Image generation was used for the [train preview](public/700t.webp), [tree atlas](public/surfaces/trees.webp), [housing](public/surfaces/facade.webp), [office glass](public/surfaces/office.webp) and [concourse glazing](public/surfaces/concourse.webp). Geometry and lighting are rendered in real time.
 
 The [audio engine](src/audio.ts) uses [synthesis code](public/audio/rail.js) in an AudioWorklet, with a main-thread fallback. Its inputs include speed, power, brake force, door position, camera, tunnel state and nearby trains. There are no captured train recordings.
 

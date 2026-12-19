@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   AudioLines,
+  Building2,
   ChevronDown,
   CircleHelp,
   Clock3,
@@ -92,6 +93,14 @@ export function Header({ sim }: SimProps) {
         >
           <TrainFront />
           {tr('Stations', '車站資訊')}
+        </button>
+        <button
+          className="view-district"
+          aria-label={tr('Explore stations in 3D', '3D 站外導覽')}
+          onClick={() => sim.explore(sim.station)}
+        >
+          <Building2 />
+          <span>{tr('Station 3D', '站外 3D')}</span>
         </button>
       </nav>
       <div className="top-actions">
@@ -182,6 +191,7 @@ export function Settings({ sim }: SimProps) {
     high: tr('High', '精緻'),
     balanced: tr('Balanced', '平衡'),
     low: tr('Performance', '效能優先'),
+    eco: tr('Eco · 30 FPS', '省電 · 30 FPS'),
   }
   return (
     <div className="settings-form">
@@ -226,7 +236,7 @@ export function Settings({ sim }: SimProps) {
           {tr('3D quality', '3D 畫質')}
           {preset && (
             <small className="frame-rate">
-              {quality[preset]} ·{' '}
+              {sim.quality === 'eco' ? tr('Eco', '省電') : quality[preset]} ·{' '}
               {sim.paused
                 ? tr('Paused', '已暫停')
                 : fps === undefined

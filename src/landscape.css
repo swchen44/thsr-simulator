@@ -477,11 +477,18 @@
     min-height: 36px;
   }
 }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 899px) {
+  .upper-tools .journey-help {
+    display: none;
+  }
+  .journey-ui .cameras {
+    left: calc(50% - 18px);
+  }
+}
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 800px) {
   .topbar .time-source,
   .back-map .train-info > svg,
-  .back-map .divider,
-  .upper-tools .journey-help {
+  .back-map .divider {
     display: none;
   }
   .journey-ui .upper-tools .icon-button,
