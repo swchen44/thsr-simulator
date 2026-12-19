@@ -29,7 +29,8 @@ node --test --test-name-pattern="door" tests/driving.test.mjs
 | [sim](../tests/sim.test.mjs) | 重播網址、模式切換、跨日、公告時效、靜態版不呼叫 API |
 | [display](../tests/display.test.mjs) | 直向提示、旋轉暫停、駕駛狀態保留、畫質選擇、解析度上限、FPS 取樣及省電模式 |
 | [districts](../tests/districts.test.mjs) | 站區資料、模型幾何、60 個鏡位、雙向軌道淨空、快速切站與旅程保留 |
-| [geometry](../tests/geometry.test.mjs) | 車廂遠近切換、雙向滑門位置、座椅幾何快取和繪圖量 |
+| [geometry](../tests/geometry.test.mjs) | 苗栗同向越行、車廂遠近切換、雙向滑門位置、座椅幾何快取和繪圖量 |
+| [scene-problems](../tests/scene-problems.test.mjs) | 3D 診斷、建議、離線與逾時、取消下載、異常檔案及診斷資訊遮蔽 |
 | [feeds](../tests/feeds.test.mjs) | 12 站班表重組、異常資料、預估方向、快取與重試 |
 | [cartography](../tests/cartography.test.mjs)、[geography](../tests/geography.test.mjs) | 車站側線、地圖圖層、隧道銜接、站台與地景檔案邊界 |
 | [seating](../tests/seating.test.mjs) | 座位總數、首尾車、座位相機、月台門位與車窗 |
@@ -92,6 +93,35 @@ npm run preview:pages -- --host 127.0.0.1 --port 4183 --strictPort
 4. 搭乘時切換到第 6 車 8A，再換到 8E。測試單指轉向、雙指縮放、靜音與恢復音效。即使瀏覽器無法播放聲音，提示也不應攔截操作。
 5. 在實機用相同重播、視角和 1× 速度測量。行駛中開啟「設定 → 3D 畫質」，等取樣穩定後記錄機型、系統版本、實際畫質、FPS 及是否發熱。以「效能優先」重試。桌面瀏覽器模擬可檢查尺寸和操作，無法代表行動 GPU 的實際效能。
 6. 使用 [README 的重播連結](../README.md) 檢查畫質。從苗栗交會的車外視角觀察車身、門窗和車頭，確認遠近切換時沒有閃爍。在商務車廂切換精緻與效能優先，確認座位和窗景正常。啟動 0803 次隧道進站重播，確認駛出洞口時山景和街道恢復。自動測試見 [display.test.mjs](../tests/display.test.mjs) 及 [geometry.test.mjs](../tests/geometry.test.mjs)。
+
+<a id="3d-recovery"></a>
+
+## 3D 故障排查 · Recovering a 3D view
+
+行車畫面切換成地圖時仍可操作列車。點上方的錯誤名稱或「處理方式」查看詳細原因。站外導覽的提示在畫面中央。開啟說明會暫停駕駛，處理完後按「繼續行駛」。一般重試會保留位置與畫質，重新載入整頁則會重設行程。
+
+![模擬 WebGL 2 無法啟動時，橫向手機可複製診斷資訊、原地重試或選擇省電模式](../screenshots/3d-recovery.jpg)
+
+| 畫面訊息 | 建議處理方式 |
+| --- | --- |
+| WebGL 2 無法啟動 | 桌面使用 [Chrome](https://support.google.com/meet/answer/9302964) 或 [Edge](https://learn.microsoft.com/en-us/troubleshoot/microsoft-edge/performance/edge-high-cpu-memory) 時，檢查設定中的圖形加速選項，開啟後重新啟動瀏覽器。手機可先關閉其他 3D 分頁，改用 Safari 或 Chrome 開啟連結 |
+| 繪圖中斷、記憶體不足、著色器失敗 | 關閉其他 3D 分頁或暫停高負載圖形工作。按「省電模式重試」可儲存省電設定。已在省電模式時按「重試 3D」。若反覆出現，再檢查系統與驅動程式更新 |
+| 連線中斷、下載失敗或逾時 | 恢復網路後重試。診斷會列出檔名。若有 HTTP 狀態碼，請一併提供 |
+| 伺服器異常（如 503） | 稍候再試。同一檔案持續下載失敗時，請回報檔名及狀態碼 |
+| 找不到檔案（404）、檔案異常、程式載入失敗 | 確認網路後重新載入取得最新版。更新網站後，舊分頁可能仍在[請求舊版程式檔](https://vite.dev/guide/build.html#load-error-handling)。若持續找不到相同檔案，開發者需比對部署內容和路徑 |
+| 3D 程式錯誤 | 直接重試。若在相同地點再次發生，按「複製資訊」，隨重現步驟回報，不必先改畫質 |
+
+### 瀏覽器回歸測試
+
+1. 開啟[1563 次苗栗進站](http://127.0.0.1:4183/?train=1563&at=22:49:46&mode=drive&view=cab&quality=eco&lang=zh)，按「繼續行駛」。在內建班表 22:50:16，0295 次可從同向股道越行。確認全程保留 3D。關閉輔助、按 X 惰行重試，超過停車點後應可回到月台。
+2. 只在測試分頁使用下列指令模擬 [WebGL 中斷](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/webglcontextlost_event)。確認提示可展開、複製、關閉。按「重試 3D」後原位置應保留，且只剩一張 3D 畫布。
+
+```js
+const gl = document.querySelector('.journey-scene canvas').getContext('webgl2')
+gl.getExtension('WEBGL_lose_context')?.loseContext()
+```
+
+3. 在開發者工具封鎖 `terrain/centre.bin`，進入行程確認有檔名和下載提示。解除封鎖再重試。改封鎖 `terrain/districts/miaoli.json`，進入苗栗站外導覽，切換到台中時應能顯示新站，不再保留苗栗錯誤。
 
 ## 常見問題 · Troubleshooting
 

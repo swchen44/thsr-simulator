@@ -37,6 +37,8 @@ import { AudioButton, DirectionTag, RouteName, type SimProps } from './Controls.
 import { Dial } from './Panels.tsx'
 import { rates, type CameraView, type Simulator } from './sim.ts'
 import { contextOptions } from './scene/quality.ts'
+import { SceneError, sceneReport, type SceneReport, type SceneStage } from './scene/problems.ts'
+import { SceneNotice } from './SceneNotice.tsx'
 import './ride.css'
 
 const cameras = [
@@ -122,33 +124,58 @@ function useKeys(sim: Simulator) {
   }, [sim])
 }
 
-export function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; onFail: () => void }) {
+export function Scene({ sim, onFail }: SimProps & { onFail: (report: SceneReport) => void }) {
   const node = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
   const [stationID, setStationID] = useState(-1)
   const { tr } = sim
   useEffect(() => {
     let alive = true
+    let stage: SceneStage = 'webgl'
+    const task = new AbortController()
     let gl: WebGL2RenderingContext | undefined
     let scene: { dispose: () => void } | undefined
     function failed(error: unknown) {
       if (!alive) return
+      alive = false
+      task.abort()
+      sim.mutedUI = false
       console.warn('Switching to the route map', error)
-      onFail()
+      // A draw can throw before the browser dispatches webglcontextlost.
+      const lost = gl?.isContextLost() && !(error instanceof SceneError)
+      onFail(sceneReport(lost ? new SceneError('lost', String(error)) : error, stage, sim))
     }
     async function mount() {
       try {
         const canvas = document.createElement('canvas')
+        let reason = ''
+        canvas.addEventListener(
+          'webglcontextcreationerror',
+          (e) => {
+            reason = (e as WebGLContextEvent).statusMessage
+          },
+          { once: true },
+        )
         const context = canvas.getContext('webgl2', contextOptions(sim.quality))
-        if (!context) throw new Error('WebGL 2 unavailable')
+        if (!context) throw new SceneError('webgl', reason || 'getContext("webgl2") returned null')
         gl = context
-        canvas.addEventListener('webglcontextlost', failed, { once: true })
+        canvas.addEventListener(
+          'webglcontextlost',
+          (e) => {
+            failed(new SceneError('lost', (e as WebGLContextEvent).statusMessage || 'webglcontextlost'))
+          },
+          { once: true },
+        )
+        stage = 'module'
         const [{ World }, { Alignment }] = await Promise.all([
           import('./scene/world.ts'),
           import('./scene/alignment.ts'),
         ])
-        const alignment = await Alignment.load(!!sim.visit)
+        if (!alive) return
+        stage = 'terrain'
+        const alignment = await Alignment.load(!!sim.visit, task.signal)
         if (!alive || !node.current) return
+        stage = 'init'
         scene = new World(
           node.current,
           sim,
@@ -162,6 +189,7 @@ export function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; on
             if (alive) setStationID(i)
           },
         )
+        stage = sim.visit ? 'station' : 'render'
       } catch (e) {
         failed(e)
       }
@@ -169,10 +197,11 @@ export function Scene({ sim, attempt, onFail }: SimProps & { attempt: number; on
     mount()
     return () => {
       alive = false
+      task.abort()
       scene?.dispose()
       if (!scene && gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
     }
-  }, [sim, attempt])
+  }, [sim, onFail])
   return (
     <>
       <div className="journey-scene" ref={node} />
@@ -428,8 +457,7 @@ export function Journey({ sim }: SimProps) {
   const state = sim.current,
     { service, stop, ended, dwelling } = state
   const [collapsed, setCollapsed] = useState(false)
-  const [attempt, retry] = useState(0)
-  const [fallback, setFallback] = useState(false)
+  const [fallback, setFallback] = useState<SceneReport>()
   useKeys(sim)
   const near = d && !d.atPlatform && d.distance < d.stoppingDistance * 1.15
   const canSkip =
@@ -445,7 +473,7 @@ export function Journey({ sim }: SimProps) {
           <NetworkMap sim={sim} filter={0} compact="journey" />
         </div>
       ) : (
-        <Scene sim={sim} attempt={attempt} onFail={() => setFallback(true)} />
+        <Scene sim={sim} onFail={setFallback} />
       )}
       <div className="journey-ui">
         <div className="hud back-map">
@@ -466,18 +494,7 @@ export function Journey({ sim }: SimProps) {
           </button>
         </div>
         {fallback ? (
-          <div className="hud cameras fallback-notice">
-            <span role="status">{tr('3D unavailable', '無法顯示 3D 場景')}</span>
-            <button
-              onClick={() => {
-                setFallback(false)
-                retry(attempt + 1)
-              }}
-            >
-              <RefreshCcw />
-              {tr('Retry 3D', '重試 3D')}
-            </button>
-          </div>
+          <SceneNotice sim={sim} report={fallback} retry={() => setFallback(undefined)} />
         ) : (
           <Cameras sim={sim} />
         )}

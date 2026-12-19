@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
@@ -17,15 +17,20 @@ import {
 } from 'lucide-react'
 import type { SimProps } from './Controls.tsx'
 import { Scene } from './Ride.tsx'
+import { SceneNotice } from './SceneNotice.tsx'
+import type { SceneReport } from './scene/problems.ts'
 import { clamp, stations } from './rail.ts'
 import { mapsURL, stationViews } from './stationViews.ts'
 
 export function StationTour({ sim }: SimProps) {
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
+  const [failed, setFailed] = useState<SceneReport>()
   const { tr } = sim,
     visit = sim.visit!
   const { i, spot, light } = visit
+  // Keyboard navigation can also change stations after a download fails.
+  useEffect(() => {
+    if (failed && failed.station !== i) setFailed(undefined)
+  }, [failed, i])
   const station = stations[i]
   const lights = {
     day: [Sun, tr('Day', '白天')],
@@ -44,7 +49,7 @@ export function StationTour({ sim }: SimProps) {
   }
   const choose = (id: number) => {
     sim.changeStation(id)
-    setFailed(false)
+    setFailed(undefined)
   }
   const street = stationViews[i][spot].street
   const map = tr('Google Maps', 'Google 地圖')
@@ -55,20 +60,9 @@ export function StationTour({ sim }: SimProps) {
       aria-label={tr('Station tour', '站外導覽')}
     >
       {!failed ? (
-        <Scene sim={sim} attempt={attempt} onFail={() => setFailed(true)} />
+        <Scene sim={sim} onFail={setFailed} />
       ) : (
-        <div className="tour-error" role="alert">
-          <strong>{tr('Could not load the 3D station.', '無法載入車站 3D 畫面。')}</strong>
-          <button
-            className="primary"
-            onClick={() => {
-              setAttempt(attempt + 1)
-              setFailed(false)
-            }}
-          >
-            {tr('Retry', '再試一次')}
-          </button>
-        </div>
+        <SceneNotice sim={sim} report={failed} retry={() => setFailed(undefined)} />
       )}
       <div className="journey-ui">
         <div className="tour-stop tour-panel">

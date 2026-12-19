@@ -36,15 +36,57 @@
   white-space: nowrap;
   font-size: 9px;
 }
-.cameras.fallback-notice {
-  font-size: 12px;
-  padding-inline: 12px;
-  white-space: nowrap;
-  gap: 9px;
+.journey-ui .cameras.fallback-notice {
+  left: 50%;
+  padding-inline: 7px;
+  border-color: #ffae6e60;
+  gap: 3px;
 }
 .cameras.fallback-notice button {
+  gap: 6px;
+  padding-inline: 8px;
+}
+.fallback-notice .scene-cause,
+.tour-error .scene-cause {
+  color: #f0f5fc;
+}
+.scene-cause strong {
+  font-weight: 600;
+}
+.scene-cause em {
+  font-style: normal;
+  color: var(--sub);
+  margin-left: 5px;
+}
+.scene-cause svg:first-child {
+  color: #ffb078;
+}
+.cameras.fallback-notice .retry-scene,
+.tour-error .retry-scene {
   color: var(--accent);
-  padding: 0 4px;
+  background: #ff813119;
+}
+@media (max-width: 940px) {
+  .journey-ui .fallback-notice button {
+    padding-inline: 5px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .fallback-notice .scene-cause em {
+    margin-left: 1px;
+  }
+  .fallback-notice .scene-cause svg:first-child,
+  .fallback-notice .retry-scene svg {
+    display: none;
+  }
+}
+@media (max-width: 695px) {
+  .cameras.fallback-notice .scene-cause em {
+    display: none;
+  }
+  .fallback-notice .scene-cause svg:last-child {
+    color: var(--accent);
+  }
 }
 .journey-view:not(.muted)::after {
   content: '';

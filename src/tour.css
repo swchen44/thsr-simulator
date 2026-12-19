@@ -140,9 +140,16 @@
 .tour-error {
   display: grid;
   place-content: center;
-  gap: 18px;
+  gap: 10px;
   text-align: center;
   height: 100%;
+}
+.tour-error .scene-cause {
+  border: 1px solid var(--edge);
+  background: var(--panel);
+}
+.tour-error svg {
+  width: 18px;
 }
 @media (max-width: 1200px) {
   .topbar {

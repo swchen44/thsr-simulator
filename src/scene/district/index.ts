@@ -2,6 +2,7 @@ import * as T from 'three'
 import { stations } from '../../rail.ts'
 import { stationSlug } from '../../stationViews.ts'
 import type { Alignment } from '../alignment.ts'
+import { sceneFile } from '../problems.ts'
 import { type Materials, releaseGeometry } from '../kit.ts'
 import { streetscape, type Blocks } from './city.ts'
 import { Site } from './kit.ts'
@@ -39,12 +40,6 @@ export function buildDistrict(
   return site.done()
 }
 
-async function request(path: string, signal: AbortSignal) {
-  const r = await fetch(path, { signal })
-  if (!r.ok) throw new Error(path + ' HTTP ' + r.status)
-  return r
-}
-
 // Keep the compact street data in the HTTP cache, and only the nearest
 // district's geometry and sign atlas in graphics memory.
 export class District {
@@ -77,12 +72,37 @@ export class District {
     const task = new AbortController()
     this.pending = task
     const slug = stationSlug(i)
-    const json = request('./terrain/districts/' + slug + '.json', task.signal).then(
-      (r) => r.json() as Promise<Blocks>,
+    const json = sceneFile(
+      './terrain/districts/' + slug + '.json',
+      async (r) => {
+        const blocks = (await r.json()) as Blocks
+        if (![blocks?.areas, blocks?.buildings, blocks?.roads, blocks?.rails].every(Array.isArray))
+          throw new SyntaxError('Invalid station district')
+        return blocks
+      },
+      task.signal,
     )
-    const cover = request('./terrain/cover/' + slug + '.bin', task.signal).then((r) => r.arrayBuffer())
+    const cover = sceneFile(
+      './terrain/cover/' + slug + '.bin',
+      async (r) => {
+        const bytes = await r.arrayBuffer()
+        if (bytes.byteLength !== 256 * 256) throw new RangeError('Invalid land cover tile')
+        return bytes
+      },
+      task.signal,
+    )
     const model = models.has(slug)
-      ? request('./models/' + slug + '.glb', task.signal).then((r) => r.arrayBuffer())
+      ? sceneFile(
+          './models/' + slug + '.glb',
+          async (r) => {
+            const bytes = await r.arrayBuffer()
+            const header = new DataView(bytes)
+            if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(8, true) !== bytes.byteLength)
+              throw new RangeError('Invalid GLB header')
+            return bytes
+          },
+          task.signal,
+        )
       : null
     Promise.all([json, cover, model])
       .then(async ([blocks, land, buffer]) => {
@@ -112,6 +132,7 @@ export class District {
       })
       .catch((e: unknown) => {
         if (task.signal.aborted) return
+        task.abort()
         console.warn('Could not load station scenery', slug, e)
         this.error = e
         this.pending = undefined

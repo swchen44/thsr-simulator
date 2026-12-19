@@ -38,6 +38,10 @@ The buildings are approximate reconstructions. Connecting railways appear as sce
 
 同時跑 ComfyUI 或想減少耗電時，可選「省電 · 30 FPS」。[以省電模式開啟新竹站](https://swchen44.github.io/thsr-simulator/?station=hsinchu&quality=eco&lang=zh) 只會影響這次遊玩。**Eco** limits 3D drawing to 30 FPS and uses reduced detail. WebGL can still use the GPU. Append `&quality=eco` to a replay or station link to try it without changing your saved preference.
 
+**3D 中斷時**，點畫面上方的錯誤名稱或「處理方式」查看原因與建議。開啟說明會暫停駕駛。「重試 3D」保留行程，「省電模式重試」也會儲存省電設定。重新載入整頁會重設行程。詳見[故障排查與重現步驟](docs/testing.md#3d-recovery)。
+
+**If 3D stops**, tap the error or **Troubleshoot**. **Retry 3D** keeps your trip. **Retry in Eco** also saves Eco as your quality setting. Reloading the page resets the trip. Use **Copy details** to share diagnostics if the problem persists.
+
 <details>
 <summary>橫向畫面預覽 · Landscape previews</summary>
 

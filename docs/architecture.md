@@ -84,3 +84,10 @@ flowchart TD
 7. [announcements.ts](../src/announcements.ts) 從 `TrainState.next` 和 `service.to` 決定報站內容。它與列車音效共用音訊時鐘，監看行程變更並向 `sim.caption` 提供字幕。語音檔預先產生，詳見[到站廣播開發指南](announcements.md)。
 
 站外模式的 `Alignment.load(true)` 只取共用線形和高度檔，街廓與地表另按站下載。若在導覽中使用全線沿途的 `land()` 或街道索引，必須先補載 `use.bin` 和 `corridor.bin`。返回列車會建立含完整資料的場景。
+
+### 3D 故障處理 · Scene recovery
+
+- `World.passing` 依方向重用兩個列車物件。只有同向越行時，對向位置會是空的。細節層級與反射只遍歷當幀回傳的可見列車。回歸測試涵蓋 1563 次在苗栗遇到 0295 次的情境。
+- [problems.ts](../src/scene/problems.ts) 的 `sceneFile` 保留檔名和 HTTP 狀態，讀取時限為 25 秒。切站或離開場景會取消請求。行車時可略過缺失的站外建物，站外導覽則需要該站資料。
+- `Scene` 記錄啟動、載入及繪製階段。WebGL 能提供 [statusMessage](https://developer.mozilla.org/en-US/docs/Web/API/WebGLContextEvent/statusMessage) 時會保留訊息。[繪圖中斷事件](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/webglcontextlost_event) 只表示連線失效，無法據此判斷是哪個應用程式造成。未知程式例外不會觸發調整 GPU 的建議。
+- [SceneNotice.tsx](../src/SceneNotice.tsx) 讀取故障當下的快照。重試只重建 `Scene`，讓 `Simulator` 保留原車次與位置。只有使用者主動點選才會複製資訊，沒有自動上傳。瀏覽器不允許寫入剪貼簿時會選取文字供手動複製。

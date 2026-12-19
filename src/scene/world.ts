@@ -4,6 +4,7 @@ import { stationViews } from '../stationViews.ts'
 import { District } from './district/index.ts'
 import type { Simulator } from '../sim.ts'
 import { Alignment } from './alignment.ts'
+import { SceneError } from './problems.ts'
 import { nearbyTrains, stationNear } from '../layout.ts'
 import { carIndex, passengerPosition } from '../seating.ts'
 import { chunkSize, rails } from './infrastructure.ts'
@@ -114,6 +115,14 @@ export class World {
       logarithmicDepthBuffer: true,
     })
     const gl = this.renderer.getContext()
+    // Three normally only logs link failures, leaving a blank scene with
+    // no way to recover on touch devices. Report the short compiler log.
+    this.renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+      if (gl.isContextLost()) throw new SceneError('lost', 'webglcontextlost')
+      const log =
+        gl.getShaderInfoLog(vertex) || gl.getShaderInfoLog(fragment) || gl.getProgramInfoLog(program)
+      throw new SceneError('shader', log || 'Shader link failed')
+    }
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
     this.software =
       !!ext && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
@@ -124,8 +133,6 @@ export class World {
     this.renderer.toneMapping = T.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1
     host.appendChild(this.renderer.domElement)
-    this.observer = new ResizeObserver(this.resize)
-    this.observer.observe(host)
     this.resize()
     const scene = this.scene,
       sun = this.sun
@@ -161,6 +168,20 @@ export class World {
       this.train = { models, consist, cab }
       this.scene.add(consist.root, cab.root)
     }
+    const stop = (error: unknown) => {
+      this.clean()
+      this.observer.disconnect()
+      if (failed) failed(error)
+      else throw error
+    }
+    this.observer = new ResizeObserver(() => {
+      try {
+        this.resize()
+      } catch (error) {
+        stop(error)
+      }
+    })
+    this.observer.observe(host)
     host.addEventListener('pointerdown', this.down)
     host.addEventListener('pointermove', this.move)
     host.addEventListener('pointerup', this.up)
@@ -173,9 +194,7 @@ export class World {
       try {
         this.draw(delta, step)
       } catch (error) {
-        this.clean()
-        if (failed) failed(error)
-        else throw error
+        stop(error)
       }
     })
   }

@@ -1,6 +1,7 @@
 import { Vector3, type Object3D } from 'three'
 import { clamp, mix, sectionAt, smooth, stations, type Service } from '../rail.ts'
 import { halfSpacing, routeLane, stationNear } from '../layout.ts'
+import { sceneFile } from './problems.ts'
 
 const step = 50,
   offset = 600
@@ -56,16 +57,31 @@ export class Alignment {
     // are underground and the southern terminus is at grade.
     this.plaza = stations.map(({ m }, i) => this.point(m).y + (i < 4 ? 14 : i === 11 ? -2.8 : -14.2))
   }
-  static async load(stationOnly = false) {
+  static async load(stationOnly = false, signal?: AbortSignal) {
     // Tours use the rail centre line and distant terrain. Their ground
     // cover and street data are fetched separately for just one station.
     const files = stationOnly ? ['centre', 'height'] : ['centre', 'height', 'use', 'corridor']
     const sources = await Promise.all(
-      files.map(async (name) => {
-        const res = await fetch('./terrain/' + name + '.bin')
-        if (!res.ok) throw new Error('Missing terrain data')
-        return res.arrayBuffer()
-      }),
+      files.map((name) =>
+        sceneFile(
+          './terrain/' + name + '.bin',
+          async (res) => {
+            const bytes = await res.arrayBuffer()
+            const n = bytes.byteLength
+            const last = stations.at(-1)!.m + offset
+            if (
+              (name === 'centre' && (n % 12 || n / 12 < last / step)) ||
+              (name === 'height' && n !== 867 * 1200) ||
+              (name === 'use' && (n % 113 || n / 113 < last / 40)) ||
+              (name === 'corridor' &&
+                (n < 8 || n % 2 || (new DataView(bytes).getUint32(0, true) + 2) * 4 > n))
+            )
+              throw new RangeError('Invalid terrain file length (' + n + ' bytes)')
+            return bytes
+          },
+          signal,
+        ),
+      ),
     )
     return new Alignment(sources[0], sources[1], sources[2], sources[3])
   }
