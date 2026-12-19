@@ -426,6 +426,7 @@
     font-size: 18px;
   }
   .settings-form > label,
+  .announcement-settings > div,
   .settings-form > button {
     min-height: 48px;
   }

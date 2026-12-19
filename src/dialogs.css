@@ -352,6 +352,7 @@
   font-variant-numeric: tabular-nums;
 }
 .settings-form > label,
+.announcement-settings > div,
 .settings-form > button {
   display: flex;
   align-items: center;
@@ -379,6 +380,37 @@
 }
 .settings-form input[type='range'] {
   max-width: 37%;
+}
+.announcement-settings > div {
+  gap: 9px;
+  cursor: default;
+}
+.pa-preview {
+  color: var(--accent);
+  background: #ff813119;
+  height: 40px;
+  min-width: 72px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+}
+.pa-preview[aria-pressed='true'],
+.pa-preview:hover:not(:disabled) {
+  background: #ff813133;
+}
+.settings-form .pa-preview svg {
+  color: inherit;
+  fill: currentColor;
+  width: 14px;
+  height: 14px;
+}
+.announcement-settings p {
+  color: var(--teal);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 0 0 10px 28px;
 }
 .journey-intro {
   display: flex;

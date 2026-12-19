@@ -1,4 +1,5 @@
 import { Driver, atStop } from './driving.ts'
+import { announcementMode, type AnnouncementMode, type Caption } from './announcements.ts'
 import { FrameMeter, type Quality } from './scene/quality.ts'
 import { stationViews } from './stationViews.ts'
 import { isSeat, nearestSeat, platformDoor, seatSide, type Seat } from './seating.ts'
@@ -75,6 +76,12 @@ export class Simulator {
   tr: Translate = (en, zh) => (this.zh ? zh : en)
   sound = preference('sound', 'off') === 'on'
   volume = Number(preference('volume', '.55'))
+  announcements = announcementMode(preference('announcements'))
+  caption?: Caption
+  previewing = false
+  // An explicit replay can return to the very same leg and timestamp.
+  journeyRevision = 0
+  announcedLeg = ''
   lighting = preference('lighting', 'auto') as Light
   quality = preference('quality', 'auto') as Quality
   readonly rendering = new FrameMeter()
@@ -161,6 +168,19 @@ export class Simulator {
     this.volume = level
     save('volume', String(level))
     this.setSound(level > 0)
+  }
+  setAnnouncements(mode: AnnouncementMode) {
+    this.previewing = false
+    this.announcements = mode
+    save('announcements', mode)
+    this.emit()
+  }
+  previewAnnouncement() {
+    if (this.announcements === 'off' || this.overlay !== 'settings') return
+    if (!this.sound) this.setSound(true)
+    else this.onGesture?.()
+    this.previewing = this.sound && !this.previewing
+    this.emit()
   }
   setAssist(on: boolean) {
     this.assist = on
@@ -323,6 +343,7 @@ export class Simulator {
     this.mode = 'map'
     this.mutedUI = false
     if (jump || !(this.time >= service.start - 60 && this.time < service.finish + 20)) {
+      this.journeyRevision++
       this.useSim()
       this.time = service.start - 12
       this.paused = false
@@ -385,6 +406,7 @@ export class Simulator {
     this.emit()
   }
   sync() {
+    this.journeyRevision++
     this.driver = null
     this.live = true
     this.time = taipei().time
@@ -398,6 +420,7 @@ export class Simulator {
     this.emit()
   }
   seek(time: number, keepSelected = false) {
+    this.journeyRevision++
     this.useSim()
     this.wayside = NaN
     this.time = clamp(time, 3 * 3600, 27 * 3600 - 1)

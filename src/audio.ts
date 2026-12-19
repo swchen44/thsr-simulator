@@ -2,6 +2,7 @@ import { clamp, drag, sectionAt, smooth } from './rail.ts'
 import { nearbyTrains } from './layout.ts'
 import type { Simulator } from './sim.ts'
 import { passengerPosition } from './seating.ts'
+import { connectAnnouncements } from './announcements.ts'
 
 type Effect = 'close' | 'open' | 'horn' | 'brake' | 'stop'
 type SoundUpdate =
@@ -12,6 +13,7 @@ type SoundUpdate =
       outdoor: number
       pan: number
       gain: number
+      announcing: boolean
       passing: number
       reset: boolean
     }
@@ -108,6 +110,7 @@ export function soundCues(prev: Snapshot, next: Snapshot): Effect[] {
 
 export function connectAudio(sim: Simulator) {
   let context: AudioContext | undefined
+  let pa: ReturnType<typeof connectAnnouncements> | undefined
   let sink: Awaited<ReturnType<typeof output>> | undefined
   let pending: Promise<void> | undefined
   let previous: Snapshot | undefined
@@ -126,7 +129,7 @@ export function connectAudio(sim: Simulator) {
       next.time - previous.time > Math.max(2, sim.rate * since * 1.6 + 0.3) ||
       (previous.muted && !next.muted) ||
       (previous.gain === 0 && next.gain > 0 && Math.abs(previous.v - next.v) > 2)
-    sink.send({ ...next, reset })
+    sink.send({ ...next, reset, announcing: !!pa?.audible })
     if (previous && !reset && next.gain > 0)
       for (const event of soundCues(previous, next)) sink.send({ event })
     // The door controller accepts a command while paused. Its motor and
@@ -136,6 +139,10 @@ export function connectAudio(sim: Simulator) {
   }
   function start() {
     if (!sim.sound || !alive) return
+    if (typeof AudioContext === 'undefined' && typeof Audio !== 'undefined') {
+      pa ??= connectAnnouncements(sim)
+      return
+    }
     if (!context) {
       try {
         previous = audioFrame(sim)
@@ -144,6 +151,7 @@ export function connectAudio(sim: Simulator) {
         unavailable()
         return
       }
+      pa = connectAnnouncements(sim, context)
       pending = output(context)
         .then((device) => {
           if (!alive) {
@@ -159,6 +167,8 @@ export function connectAudio(sim: Simulator) {
   }
   function unavailable() {
     if (!alive) return
+    pa?.disconnect()
+    pa = undefined
     sim.sound = false
     sim.message(sim.tr('Audio unavailable in this browser', '此瀏覽器無法播放音效'))
     context?.close().catch(() => {})
@@ -175,6 +185,10 @@ export function connectAudio(sim: Simulator) {
       return
     }
     start()
+    if (!context) {
+      sim.message(sim.tr('The horn needs Web Audio', '此瀏覽器不支援鳴笛音效'))
+      return
+    }
     void pending?.then(() => sink?.send({ event: 'horn' }))
   }
   const remove = sim.frame(pump)
@@ -188,6 +202,7 @@ export function connectAudio(sim: Simulator) {
   return () => {
     alive = false
     remove()
+    pa?.disconnect()
     sim.onGesture = sim.horn = undefined
     window.removeEventListener('pointerdown', start)
     window.removeEventListener('pointerup', start)

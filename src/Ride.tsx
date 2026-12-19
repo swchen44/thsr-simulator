@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Armchair,
   ArrowLeft,
+  AudioLines,
   BellRing,
   Building2,
   Camera,
@@ -623,6 +624,12 @@ export function Journey({ sim }: SimProps) {
           <Instruments sim={sim} />
           <DriverControls sim={sim} />
         </div>
+        {sim.caption && !sim.previewing && !sim.paused && !sim.notice && (
+          <div className="pa-caption" role="status" lang={sim.caption.language}>
+            <AudioLines aria-hidden="true" />
+            <span>{sim.caption.text}</span>
+          </div>
+        )}
         {!ended && sim.paused && (
           <button className="cue hud resume" onClick={() => sim.togglePause()}>
             <Play />

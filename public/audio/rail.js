@@ -63,6 +63,9 @@ export class RailSound {
     this.thud = new Resonance(93, 2.8, sampleRate)
     this.glide = 1 - Math.exp(-this.dt * 16)
     this.fade = 1 - Math.exp(-this.dt * 24)
+    this.ambience = 1
+    this.duck = 1 - Math.exp(-this.dt * 15)
+    this.release = 1 - Math.exp(-this.dt * 4)
   }
   noise() {
     let x = this.seed | 0
@@ -131,6 +134,8 @@ export class RailSound {
   render(left, right) {
     const dt = this.dt,
       input = this.motion
+    const target = input.announcing ? 0.28 : 1
+    const ramp = input.announcing ? this.duck : this.release
     const quiet = input.gain === 0 && this.gain < 0.00001
     if (quiet) {
       left.fill(0)
@@ -144,6 +149,7 @@ export class RailSound {
       const v = (this.velocity += (input.v - this.velocity) * this.glide)
       const acc = (this.force += (input.a - this.force) * this.glide)
       const vol = (this.gain += (input.gain - this.gain) * this.fade)
+      const bed = (this.ambience += (target - this.ambience) * ramp)
       const tunnel = (this.tunnel += (input.tunnel - this.tunnel) * this.glide * 0.27)
       const exterior = (this.outdoor += (input.outdoor - this.outdoor) * this.glide * 0.3)
       const pan = (this.pan += (input.pan - this.pan) * this.glide * 0.3)
@@ -218,10 +224,15 @@ export class RailSound {
         passing *
         (wind * 1.15 + sub * 1.58 + high * 0.146 + steel * 0.33) *
         (0.94 + 0.12 * sin(this.wheel * 0.47))
+      // Let speech sit above the running noise without masking the horn or doors.
       const mid =
-        (air + motors + running + joint + brake + rush + passingTrain) * (1 + 0.32 * tunnel) + hiss + horn
+        (air + motors + running + joint + brake + rush + passingTrain) * (1 + 0.32 * tunnel) * bed +
+        hiss +
+        horn
       const side =
-        (0.009 + rolling * 0.025 + speed * exterior * 0.044) * (n2 * 0.46 - n * 0.48) - passingTrain * 0.29
+        ((0.009 + rolling * 0.025 + speed * exterior * 0.044) * (n2 * 0.46 - n * 0.48) -
+          passingTrain * 0.29) *
+        bed
       const echo = 0.17 + tunnel * 0.43
       const l = mid + side + doors * (1 + pan) + this.R[this.r] * echo
       const r = mid - side + doors * (1 - pan) + this.L[this.l] * echo

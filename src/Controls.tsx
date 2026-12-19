@@ -12,10 +12,12 @@ import {
   Gauge,
   Globe2,
   Map as MapIcon,
+  Megaphone,
   Pause,
   Play,
   Radio,
   Settings2,
+  Square,
   TrainFront,
   Volume2,
   VolumeX,
@@ -186,6 +188,11 @@ export function TimeControls({ sim }: SimProps) {
 export function Settings({ sim }: SimProps) {
   const { tr } = sim
   const { preset, fps } = sim.rendering
+  const preview = sim.previewing
+    ? tr('Stop', '停止')
+    : !sim.sound && sim.announcements !== 'off'
+      ? tr('Unmute & play', '開音效試聽')
+      : tr('Preview', '試聽')
   const quality = {
     auto: tr('Automatic', '自動'),
     high: tr('High', '精緻'),
@@ -217,6 +224,36 @@ export function Settings({ sim }: SimProps) {
         />
         <AudioButton sim={sim} />
       </label>
+      <div className="announcement-settings">
+        <div>
+          <Megaphone aria-hidden="true" />
+          <label htmlFor="announcements">{tr('Announcements', '到站廣播')}</label>
+          <select
+            id="announcements"
+            value={sim.announcements}
+            onChange={(e) => sim.setAnnouncements(e.target.value as Simulator['announcements'])}
+          >
+            <option value="both">{tr('Bilingual', '國語＋英文')}</option>
+            <option value="zh">{tr('Mandarin', '國語')}</option>
+            <option value="en">English</option>
+            <option value="off">{tr('Off', '關閉')}</option>
+          </select>
+          <button
+            className="pa-preview"
+            disabled={sim.announcements === 'off'}
+            aria-pressed={sim.previewing}
+            onClick={() => sim.previewAnnouncement()}
+          >
+            {sim.previewing ? <Square /> : <Play />}
+            {preview}
+          </button>
+        </div>
+        {sim.previewing && (
+          <p role="status" lang={sim.caption?.language}>
+            {sim.caption?.text ?? tr('Arrival announcement', '到站廣播試聽中')}
+          </p>
+        )}
+      </div>
       <label>
         <Clock3 />
         {tr('3D lighting', '3D 光照')}

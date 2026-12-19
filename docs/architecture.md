@@ -81,5 +81,6 @@ flowchart TD
 4. [seating.ts](../src/seating.ts) 共用實體車號、行進方向、座位、車窗與月台門位。變更首尾車時同時檢查北上及南下的 `carIndex`、`cabinPlan` 和 `platformDoor`。
 5. [audio.ts](../src/audio.ts) 由 `audioFrame` 取速度、牽引、通過列車與隧道狀態。`soundCues` 比較相鄰狀態發出一次性事件。瀏覽器以 [AudioWorklet](../public/audio/processor.js) 執行 [RailSound](../public/audio/rail.js)，不支援時使用相同合成器的主執行緒回呼。新增音效時同時測試停車、暫停與跳時。
 6. [StationTour.tsx](../src/StationTour.tsx) 共用 `Scene`，以 `sim.visit` 暫存站別、景點、光線和縮放。返回列車後維持暫停，讓駕駛有時間準備。新竹至左營的行車場景會在車站前後 2.4 公里內載入最近一站的 [District](../src/scene/district/index.ts)。地上建物、地下車站與 Blender 模型的銜接見[站外導覽開發指南](stations.md)。
+7. [announcements.ts](../src/announcements.ts) 從 `TrainState.next` 和 `service.to` 決定報站內容。它與列車音效共用音訊時鐘，監看行程變更並向 `sim.caption` 提供字幕。語音檔預先產生，詳見[到站廣播開發指南](announcements.md)。
 
 站外模式的 `Alignment.load(true)` 只取共用線形和高度檔，街廓與地表另按站下載。若在導覽中使用全線沿途的 `land()` 或街道索引，必須先補載 `use.bin` 和 `corridor.bin`。返回列車會建立含完整資料的場景。

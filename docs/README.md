@@ -51,6 +51,7 @@ Open the URL printed by Vite. Search for `0803`, select **Ride**, cycle views wi
 | 改站房、站前街道、轉乘站或地標 | [車站開發指南](stations.md)、[場景](../src/scene/district/)、[視角](../src/stationViews.ts)、[Blender 腳本](../tools/landmarks.py) | `node --test tests/districts.test.mjs`，再進入站外導覽檢查 |
 | 新增鏡頭或調整光照 | [Ride.tsx](../src/Ride.tsx)、[world.ts](../src/scene/world.ts)、[solar.ts](../src/solar.ts) | 日夜、隧道、視角切換和效能 |
 | 修改音效 | [audio.ts](../src/audio.ts)、[rail.js](../public/audio/rail.js) | `node --test tests/audio.test.mjs` 和實際播放 |
+| 到站廣播、字幕、語音 | [播報流程及製作指南](announcements.md)、[廣播稿](../src/data/announcements.json) | `node --test tests/announcements.test.mjs tests/audio.test.mjs` |
 | 適應高鐵網站的資料格式變更 | [feeds.mjs](../server/feeds.mjs)、[timetable.mjs](../server/timetable.mjs) | `node --test tests/feeds.test.mjs` 和本機端點 |
 
 ## 做一個小改動 · First contribution

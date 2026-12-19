@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Gauge,
   Info,
+  Megaphone,
   MapPin,
   Radio,
   TrainFront,
@@ -429,6 +430,16 @@ function Guide({ sim }: SimProps) {
         {tr(
           'Select a train on the map or in the timetable. Ride follows the schedule automatically. Drive gives you the controls. Drag to look around. Pinch or use the wheel to zoom.',
           '點選地圖上的列車或從時刻表選取車次。搭乘模式將自動行駛，駕駛模式由你操控。拖曳環顧四周，使用雙指或滾輪縮放。',
+        )}
+      </p>
+      <h3>
+        <Megaphone />
+        {tr('Arrival announcements', '到站廣播')}
+      </h3>
+      <p>
+        {tr(
+          'Ride or drive with sound on to hear your next scheduled stop. In Settings you can preview the announcement, choose Mandarin or English, or turn off speech. Fast forward may shorten the message.',
+          '搭乘或駕駛時開啟音效，接近停靠站就會聽到廣播。可在設定中試聽、選擇國語或英文，或單獨關閉廣播。快轉時會依剩餘時間縮短內容。',
         )}
       </p>
       <h3>

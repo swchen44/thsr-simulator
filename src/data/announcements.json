@@ -1,0 +1,54 @@
+{
+  "nangang": { "zh": "下一站，南港。", "en": "Our next stop is Nangang." },
+  "taipei": { "zh": "下一站，台北。", "en": "Our next stop is Taipei.", "transfer": "taipei-metro" },
+  "banqiao": { "zh": "下一站，板橋。", "en": "Our next stop is Banqiao.", "transfer": "taipei-metro" },
+  "taoyuan": { "zh": "下一站，桃園。", "en": "Our next stop is Taoyuan.", "transfer": "airport" },
+  "hsinchu": { "zh": "下一站，新竹。", "en": "Our next stop is Hsinchu.", "transfer": "liujia" },
+  "miaoli": { "zh": "下一站，苗栗。", "en": "Our next stop is Miaoli.", "transfer": "fengfu" },
+  "taichung": { "zh": "下一站，台中。", "en": "Our next stop is Taichung.", "transfer": "taichung-metro" },
+  "changhua": { "zh": "下一站，彰化。", "en": "Our next stop is Changhua.", "transfer": "yuanlin" },
+  "yunlin": { "zh": "下一站，雲林。", "en": "Our next stop is Yunlin.", "transfer": "douliu" },
+  "chiayi": { "zh": "下一站，嘉義。", "en": "Our next stop is Chiayi.", "transfer": "chiayi-city" },
+  "tainan": { "zh": "下一站，台南。", "en": "Our next stop is Tainan.", "transfer": "shalun" },
+  "zuoying": { "zh": "下一站，左營。", "en": "Our next stop is Zuoying." },
+  "taipei-metro": {
+    "zh": "本站可轉乘台鐵及台北捷運。",
+    "en": "Change here for Taiwan Railway and the Taipei Metro."
+  },
+  "airport": {
+    "zh": "前往機場的旅客，請在本站轉乘機場捷運。",
+    "en": "Change here for the Airport MRT."
+  },
+  "liujia": {
+    "zh": "本站可轉乘台鐵六家線。",
+    "en": "Change here for the Liujia Line."
+  },
+  "fengfu": {
+    "zh": "轉乘台鐵的旅客，請前往豐富站。",
+    "en": "For Taiwan Railway, please follow the signs to Fengfu Station."
+  },
+  "taichung-metro": {
+    "zh": "本站可轉乘台鐵及台中捷運。",
+    "en": "Change here for Taiwan Railway and the Taichung Metro."
+  },
+  "yuanlin": {
+    "zh": "前往員林的旅客，可在本站轉乘公車。",
+    "en": "Change here for buses to Yuanlin."
+  },
+  "douliu": {
+    "zh": "前往斗六的旅客，可在本站轉乘公車。",
+    "en": "Change here for buses to Douliu."
+  },
+  "chiayi-city": {
+    "zh": "前往嘉義市區的旅客，可在本站轉乘快捷公車。",
+    "en": "Change here for the express bus to downtown Chiayi."
+  },
+  "shalun": {
+    "zh": "本站可轉乘台鐵沙崙線。",
+    "en": "Change here for the Shalun Line."
+  },
+  "terminal": {
+    "zh": "這是本班列車的終點站。請記得攜帶隨身物品，謝謝。",
+    "en": "This is our final stop. Please take all your belongings with you."
+  }
+}

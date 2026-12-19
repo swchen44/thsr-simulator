@@ -23,6 +23,7 @@ const mime = {
   '.css': /text\/css/,
   '.html': /text\/html/,
   '.js': /(?:application|text)\/javascript/,
+  '.mp3': /audio\/(?:mpeg|mp3)/,
 }
 const errors = []
 let verified = 0

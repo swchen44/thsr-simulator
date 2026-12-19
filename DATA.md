@@ -68,4 +68,6 @@ The 700T exterior and interiors, station districts, rails, viaducts and tunnel m
 
 The [audio engine](src/audio.ts) uses [synthesis code](public/audio/rail.js) in an AudioWorklet, with a main-thread fallback. Its inputs include speed, power, brake force, door position, camera, tunnel state and nearby trains. There are no captured train recordings.
 
+The [arrival clips](public/audio/pa/) use original [bilingual scripts](src/data/announcements.json) and a three-note chime composed for the simulator. The [offline generator](tools/announcements.py) uses [Kokoro-82M v1.1 zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) via the [ONNX conversion](https://huggingface.co/onnx-community/Kokoro-82M-v1.1-zh-ONNX/tree/6cc0f0d2ebe369a68b0df87c2b65c1af8c0ac3e3). Mandarin blends zf_008 and zf_036. English uses af_sol. Only rendered audio ships with the game. The [audio guide](docs/announcements.md) includes the voice settings and sources for the transfer hints.
+
 The [distribution credits](public/THIRD-PARTY.txt) include texture links and full runtime software, icon and font notices.

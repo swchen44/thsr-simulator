@@ -63,6 +63,8 @@ Open a link and press **P** or tap **Resume**. Press **M** or tap the speaker to
 
 | 重播 · Replay | 試試看 · What to try |
 | --- | --- |
+| [新竹到站廣播 · Hsinchu announcement](https://swchen44.github.io/thsr-simulator/?train=0803&at=06:58:10&mode=ride&view=window&quality=eco&lang=zh) | 開啟聲音，聽國語和英文報站及六家線轉乘提示。 Listen for the chime, the station name and the transfer to the Liujia Line. |
+| [台中終點站 · Final stop at Taichung](https://swchen44.github.io/thsr-simulator/?train=1505&at=08:40:10&mode=drive&view=cab&quality=eco&lang=zh) | 駕駛 1505 次，聽終點站提醒。 Drive a service that terminates at Taichung. |
 | [苗栗交會 · Miaoli pass](https://swchen44.github.io/thsr-simulator/?train=1505&at=08:23:09&mode=ride&view=exterior&light=day) | 看 0205 次超越 1505 次，按 **C** 切到月台。 Watch 0205 overtake 1505. Press **C** to watch from the platform. |
 | [隧道進站 · Tunnel approach](https://swchen44.github.io/thsr-simulator/?train=0803&at=07:10:15&mode=drive&light=day) | 接手 0803 次，準備停靠苗栗。 Take over at speed. With Assist on, keep the current brake setting for the approach. |
 | [台中月台 · Taichung platform](https://swchen44.github.io/thsr-simulator/?train=0803&at=07:31:51&mode=ride&view=trackside&seat=4-8A&light=sunset) | 在第 4 車旁聽關門提示音。 Listen to the door chime and watch the train depart beside car 4. |
@@ -84,6 +86,10 @@ Open a link and press **P** or tap **Resume**. Press **M** or tap the speaker to
 從「時刻表」選擇 0803 次南下各站停車，或 0108 次北上直達車。「搭乘」會自動行駛，按 **E** 可選車廂與座位。「駕駛」模式停站時先按 **D** 關門，等上鎖後再按 **W** 加速。按「進站」可直接練習下一站的進站煞車。開啟輔助會自動煞停並開門。關閉輔助後，請在中途停靠站的標記前後 8 公尺內停車，按 **D** 開門，等車門完全開啟後再按 **D** 關門。抵達時間相差 30 秒內即為準點。點選車次可跳至指定停靠站。
 
 ### 操作 · Controls
+
+**到站廣播** 在搭乘及駕駛時依班表播報下一個停靠站。到「設定 → 到站廣播」可試聽、選擇國語、英文或雙語，也可只關閉廣播。快轉時會優先播站名。遊戲使用自製提示音與合成語音。
+
+**Arrival announcements** follow scheduled stops in Ride and Drive. Open **Settings → Announcements** to preview the next stop, choose Mandarin, English or both, or disable speech independently. Fast forward may shorten the call. See the [audio guide](docs/announcements.md) for scripts and voice credits.
 
 | Key | 繁體中文 | English |
 | --- | --- | --- |

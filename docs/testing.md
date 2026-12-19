@@ -34,19 +34,22 @@ node --test --test-name-pattern="door" tests/driving.test.mjs
 | [cartography](../tests/cartography.test.mjs)、[geography](../tests/geography.test.mjs) | 車站側線、地圖圖層、隧道銜接、站台與地景檔案邊界 |
 | [seating](../tests/seating.test.mjs) | 座位總數、首尾車、座位相機、月台門位與車窗 |
 | [audio](../tests/audio.test.mjs)、[solar](../tests/solar.test.mjs) | 音訊訊號、提示觸發次數、日照方向與時刻 |
+| [announcements](../tests/announcements.test.mjs) | 全班表報站、終點、跳站、試聽、倍速、音檔、字幕及中斷處理 |
 
 ## 可重現情境 · Browser checks
 
-先以 `npm run dev` 開啟本機版，或在建置後執行下列指令。預覽伺服器保持運作時，在第二個終端機執行 `npm run verify:pages`。它會比對 HTTP 回應與 `dist-pages/` 的檔案內容，並檢查 HTML、CSS 和 JavaScript 的 MIME 類型。瀏覽器互動仍需另外檢查。
+先以 `npm run dev` 開啟本機版，或在建置後執行下列指令。預覽伺服器保持運作時，在第二個終端機執行 `npm run verify:pages`。它會比對 HTTP 回應與 `dist-pages/` 的檔案內容，並檢查 HTML、CSS、JavaScript 和 MP3 的 MIME 類型。瀏覽器互動仍需另外檢查。
 
 ```sh
 npm run preview:pages -- --host 127.0.0.1 --port 4183 --strictPort
 ```
 
-使用 [README 的四個重播網址](../README.md) 進行線上驗證，或點下表開啟本機預覽。各情境都從暫停開始，先確認車次、時間和視角，再按 **P**。在網址末端加上 `&lang=en` 或 `&lang=zh` 可固定語言。
+使用 [README 的重播網址](../README.md) 進行線上驗證，或點下表開啟本機預覽。各情境都從暫停開始，先確認車次、時間和視角，再按 **P**。在網址末端加上 `&lang=en` 或 `&lang=zh` 可固定介面語言。廣播語言由設定獨立控制。
 
 | 情境 | 操作及預期結果 |
 | --- | --- |
+| [新竹報站](http://127.0.0.1:4183/?train=0803&at=06:58:10&mode=ride&view=window&quality=eco&lang=zh) | 確認提示音、站名、六家線轉乘，國語後接英文。中途暫停再繼續，語音應接續播放。 |
+| [台中終點](http://127.0.0.1:4183/?train=1505&at=08:40:10&mode=drive&quality=eco&lang=zh) | 試聽後關閉設定，再開始駕駛。應播出台中與終點提醒。橫向時英文字幕須避開煞車資訊。 |
 | [苗栗越行](http://127.0.0.1:4183/?train=1505&at=08:23:09&mode=ride&view=exterior&light=day) | 外部視角看到 1505 停站，約 08:23:15 有同向 0205 通過。按 **C** 切至月台，兩列車分處不同股道。 |
 | [0803 進站](http://127.0.0.1:4183/?train=0803&at=07:10:15&mode=drive&light=day) | 駕駛室從隧道內開始。保持輔助開啟和初始煞車段位，可加快至 10×。檢查苗栗停車成績及開門，再按 **D** 關門。上鎖後按 **W** 起步。 |
 | [台中發車](http://127.0.0.1:4183/?train=0803&at=07:31:51&mode=ride&view=trackside&seat=4-8A&light=sunset) | 確認月台視角對準第 4 車，開啟聲音，關門時提示一次。07:32 發車。 |

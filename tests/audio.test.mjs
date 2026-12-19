@@ -7,6 +7,24 @@ import { offlineServices, stateAt } from '../src/rail.ts'
 
 const s = offlineServices.find((s) => s.dir === 1 && s.stops.length === 12)
 const input = { v: 0, a: 0, gain: 0.55, tunnel: 0, outdoor: 0.2, pan: 0 }
+test('announcements duck the running noise smoothly and keep the horn audible', () => {
+  const engine = new RailSound(44100)
+  const moving = { ...input, v: 65 }
+  engine.set(moving)
+  measure(engine, 1)
+  const normal = measure(engine, 0.8).rms
+  engine.set({ ...moving, announcing: true })
+  measure(engine, 0.45)
+  const quiet = measure(engine, 0.8).rms
+  assert.ok(quiet < normal * 0.4 && quiet > normal * 0.18)
+  engine.set({ event: 'horn' })
+  assert.ok(measure(engine, 0.6).rms > quiet * 2)
+  engine.set(moving)
+  measure(engine, 1.5)
+  const restored = measure(engine, 0.8).rms
+  assert.ok(restored > normal * 0.85 && restored < normal * 1.15)
+})
+
 function measure(engine, seconds) {
   const left = new Float32Array(Math.ceil(engine.sr * seconds)),
     right = new Float32Array(left.length)
@@ -109,7 +127,7 @@ test('a door command entered during pause chimes once when simulation resumes', 
   }
   const globals = {
     window: keys,
-    document: { baseURI: 'http://localhost/' },
+    document: Object.assign(new EventTarget(), { baseURI: 'http://localhost/' }),
     AudioContext: function () {
       return context
     },
@@ -136,6 +154,7 @@ test('a door command entered during pause chimes once when simulation resumes', 
     paused: true,
     volume: 0.55,
     rate: 1,
+    subscribe: () => () => {},
     get current() {
       return this.driver.snapshot()
     },
